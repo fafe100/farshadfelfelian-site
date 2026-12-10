@@ -12,12 +12,12 @@
 .theme-asgard .hero .scrim { background: linear-gradient(to top, rgba(245,245,240,.92), rgba(245,245,240,0) 55%); }
 .theme-asgard .title { color: #1a1a1a; }
 .theme-asgard .title h1 { font-family: Inter, sans-serif; font-weight: 800; font-variation-settings: normal; letter-spacing: -.045em; line-height: .9; text-shadow: none; font-size: clamp(56px, 8.4vw, 132px); }
-.ag-band { padding: 140px 0; }
+.ag-band { padding: 72px 0; }
 .ag-alt { background: #ebebe6; }
 .ag-split { display: grid; grid-template-columns: 7fr 5fr; gap: 72px; align-items: end; }
 .ag-rule { display: block; width: 48px; height: 1px; background: #a8a09a; margin-bottom: 18px; }
 .ag-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #666; margin-bottom: 22px; }
-.ag-head { font-weight: 800; text-transform: uppercase; letter-spacing: -.045em; line-height: .92; font-size: clamp(44px, 5.6vw, 92px); margin-bottom: 56px; }
+.ag-head { font-weight: 800; text-transform: uppercase; letter-spacing: -.045em; line-height: .92; font-size: clamp(44px, 5.6vw, 92px); margin-bottom: 36px; }
 .ag-head span { display: block; }
 .ag-split .ag-head { margin-bottom: 0; }
 .ag-copy p { color: #444; font-size: 18px; line-height: 1.6; }
@@ -41,7 +41,7 @@
 .ag-link i { display: inline-block; font-style: normal; transition: transform .3s; }
 .ag-venture:hover .ag-link i { transform: translateX(6px); }
 /* About statement: a light sentence with one bold phrase, as on asgardpharma.ca. */
-.ag-statement { font-size: clamp(30px, 3.4vw, 48px); font-weight: 300; letter-spacing: -.025em; line-height: 1.12; max-width: 21em; margin-bottom: 80px; }
+.ag-statement { font-size: clamp(30px, 3.4vw, 48px); font-weight: 300; letter-spacing: -.025em; line-height: 1.12; max-width: 21em; margin-bottom: 44px; }
 .ag-statement b { font-weight: 700; }
 .ag-principles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
 .ag-principles div { border-top: 1px solid #c9c9c3; padding-top: 28px; }
@@ -50,10 +50,10 @@
 .ag-principles p { color: #444; line-height: 1.6; }
 .theme-asgard .contact { background: #1a1a1a; }
 @media (max-width: 860px) {
-  .ag-band { padding: 88px 0; }
+  .ag-band { padding: 52px 0; }
   .ag-split, .ag-ventures, .ag-principles { grid-template-columns: 1fr; gap: 28px; }
-  .ag-head { margin-bottom: 36px; }
-  .ag-statement { margin-bottom: 48px; }
+  .ag-head { margin-bottom: 26px; }
+  .ag-statement { margin-bottom: 32px; }
 }
 
 /* ============================================================ CLOT-LESS — clotless.ca
@@ -198,8 +198,6 @@
 .cl-stats { margin-top: 44px; }
 .cl-pair { margin-top: 32px; }
 .cl-h2 { margin-bottom: 20px; }
-.theme-clotless .contact { padding-top: 96px; }
-.theme-clotless .foot { padding-top: 72px; }
 @media (max-width: 860px) { .cl-band { padding: 40px 0; } .cl-intro { padding-top: 48px; } }
 
 /* CLOT-LESS page, laid out like the live Current Projects page: intro beside the autoplaying video, then numbered sections */
