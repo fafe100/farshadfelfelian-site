@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLOT-LESS payload in 3D — Farshad Felfelian</title><link rel="icon" href="../favicon.ico">
+<meta name="description" content="A 3D model of the CLOT-LESS flight experiment, with a guided tour.">
+<!-- The CLOT-LESS flight payload in 3D. Plain: a guided tour. ?embed=scroll: driven by the scroll section on clot-less.html.
+     Source and notes: the site folder's _payload-3d.html and _build/payload-3d/. The clots never change here: no result is shown. -->
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "three/examples/jsm/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js", "three-gpu-pathtracer": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: #101820; color: #fafafa; overflow: hidden; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+#backlink { position: fixed; z-index: 4; left: 24px; top: 20px; color: #fafafa; background: #18232d; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 600; text-decoration: none; }
+body.embed #backlink { display: none; }
+@media (max-width: 760px) { #backlink { left: 12px; top: 12px; } }
+canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: grab; }
+canvas.hot { cursor: pointer; } canvas:active { cursor: grabbing; }
+button { font: 600 14px/1.3 inherit; font-family: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid #fabeb4; outline-offset: 2px; }
+.tour { position: fixed; left: 24px; bottom: 24px; width: min(420px, calc(100vw - 48px)); background: #18232d; border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 22px 24px 20px; }
+.count { font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #fabeb4; margin-bottom: 8px; }
+.tour h1 { font-size: 26px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.tour p.text { color: #c3ccd3; margin-top: 8px; font-size: 15.5px; min-height: 4.5em; }
+.tour .nav { display: flex; gap: 10px; margin-top: 14px; }
+.pill { color: #101820; background: #fabeb4; border: 0; border-radius: 999px; padding: 11px 22px; }
+.pill.ghost { color: #fafafa; background: #22303c; }
+.pill[hidden] { display: none; }
+.pill:disabled { opacity: .6; cursor: default; }
+#parts { position: fixed; right: 20px; top: 20px; list-style: none; display: grid; gap: 4px; width: 214px; max-height: calc(100vh - 130px); overflow: auto; }
+#parts button { width: 100%; text-align: left; color: #fafafa; background: #18232d; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 7px 12px; display: flex; gap: 10px; font-size: 13.5px; }
+#parts button i { font-style: normal; color: #fabeb4; font-variant-numeric: tabular-nums; }
+#parts button.on, #parts button:hover { background: #22303c; border-color: rgba(250,190,180,.45); }
+.bar { position: fixed; right: 20px; bottom: 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.bar label { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 14px; background: #18232d; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; padding: 9px 16px; }
+.bar input { width: 150px; accent-color: #fabeb4; }
+#tip { position: fixed; z-index: 5; max-width: 290px; background: #18232d; border: 1px solid rgba(250,190,180,.35); border-radius: 14px; padding: 14px 16px; pointer-events: none; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+#tip[hidden] { display: none; }
+#tip b { display: block; font-size: 16px; letter-spacing: -.01em; }
+#tip span { display: block; margin-top: 4px; color: #c3ccd3; font-size: 14px; line-height: 1.45; }
+#fail { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; color: #c3ccd3; }
+#fail[hidden] { display: none; }
+body.embed .tour, body.embed #parts, body.embed .bar, body.embed #tip { display: none !important; }
+body.embed canvas { pointer-events: none; cursor: default; }
+#callouts { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+#callouts svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#callouts line { stroke: rgba(250,190,180,.7); stroke-width: 1; }
+#callouts circle { fill: #fabeb4; }
+.co { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; font-size: clamp(11px, 1.05vw, 13px); font-weight: 600; letter-spacing: -.005em; color: #fafafa; background: rgba(24,35,45,.86); border: 1px solid rgba(250,190,180,.38); border-radius: 999px; padding: 5px 12px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+@media (max-width: 760px) { #parts, .bar label { display: none; } .tour { left: 12px; bottom: 12px; width: calc(100vw - 24px); padding: 16px 18px; } .tour h1 { font-size: 21px; } .bar { right: 12px; top: 12px; bottom: auto; } }
+</style></head>
+<body>
+<a id="backlink" href="../clot-less.html">← Clot-Less</a>
+<canvas id="view" aria-label="3D model of the CLOT-LESS payload. Use the tour buttons or the part list to read about each part."></canvas>
+<ol id="parts" aria-label="Parts"></ol>
+<section class="tour" aria-live="polite">
+  <p class="count"></p><h1></h1><p class="text"></p>
+  <div class="nav"><button class="pill ghost" id="back" type="button">Back</button><button class="pill" id="next" type="button">Next</button></div>
+</section>
+<div class="bar">
+  <label>Pull apart <input id="explode" type="range" min="0" max="1" step="0.01" value="0" aria-label="Pull the parts apart"></label>
+  <button class="pill ghost" id="photo" type="button" title="Refine this still view by tracing light rays. The picture keeps sharpening for a couple of minutes.">Ray-traced photo</button>
+  <button class="pill ghost" id="reset" type="button">Reset view</button>
+</div>
+<div id="tip" role="status" hidden><b></b><span></span></div>
+<p id="fail" hidden>This browser couldn't start the 3D view.</p>
+<script type="module">
+const EMBED = new URLSearchParams(location.search).get("embed") === "scroll";   // scroll mode: driven by the page around it
+document.body.classList.toggle("embed", EMBED);
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { Pass } from "three/addons/postprocessing/Pass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+const canvas = document.getElementById("view");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
+catch (e) { document.getElementById("fail").hidden = false; throw e; }
+const phone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92; renderer.setClearColor(0x101820, 1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.shadowMap.autoUpdate = false;              // the frame loop asks for fresh shadows every other frame; left alone they would be redrawn for every pass of every frame
+const BG = 0x101820;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(BG);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 600);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.minDistance = 10; controls.maxDistance = 160; controls.maxPolarAngle = Math.PI * .49; controls.enablePan = false;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+controls.autoRotateSpeed = .5;
+
+// ---------- studio lighting ----------
+// The reflections come from a photo studio built here out of glowing panels (softboxes), so no image file is needed.
+// One key light casts the soft shadows; it shines from the same place as the big softbox, so shadows and reflections agree.
+const KEY = [20, 46, 30];
+const BOXES = [                                      // softboxes: width, height, power, where it hangs, tint. Each one faces the plate
+  [44, 30, 9, KEY.map(v => v * 1.15), [1, 1, 1]],       // key softbox, up and to the front right
+  [34, 44, 2.6, [-58, 16, 14], [.86, .9, 1]],           // cool fill from the left
+  [70, 8, 7, [-6, 30, -60], [1, 1, 1]],                 // a long strip behind, for the edge highlights
+  [10, 50, 4.5, [60, 18, -24], [1, 1, 1]],              // an upright strip on the right
+  [90, 90, 1.5, [0, 80, 0], [1, 1, 1]],                 // a big soft ceiling
+];
+function studioMap(W = 512, H = 256) {
+  const data = new Uint16Array(W * H * 4), half = THREE.DataUtils.toHalfFloat, aim = new THREE.Vector3(0, 4, 0), d = new THREE.Vector3(), hit = new THREE.Vector3();
+  const boxes = BOXES.map(([w, h, power, at, tint]) => {
+    const c = new THREE.Vector3(...at), n = aim.clone().sub(c).normalize(), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), n);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize(); return { w, h, power, tint, c, n, right, up: new THREE.Vector3().crossVectors(n, right).normalize() };
+  });
+  const edge = (v, lim) => THREE.MathUtils.smoothstep(lim - Math.abs(v), 0, lim * .12);     // softboxes fade a little at their edges
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const phi = ((i + .5) / W - .5) * 2 * Math.PI, th = ((j + .5) / H - .5) * Math.PI;
+    d.set(Math.cos(th) * Math.cos(phi), Math.sin(th), Math.cos(th) * Math.sin(phi));
+    let r = .047, g = .061, b = .077, near = Infinity;                 // dark studio walls
+    if (d.y < -.07) { r = .01; g = .014; b = .02; }                      // and a darker floor
+    for (const B of boxes) {
+      const den = d.dot(B.n); if (den > -1e-4) continue;
+      const t = B.c.dot(B.n) / den; if (t <= 0 || t > near) continue;
+      hit.copy(d).multiplyScalar(t).sub(B.c);
+      const x = hit.dot(B.right), y = hit.dot(B.up); if (Math.abs(x) > B.w / 2 || Math.abs(y) > B.h / 2) continue;
+      const k = B.power * edge(x, B.w / 2) * edge(y, B.h / 2); near = t;
+      r = Math.max(r, B.tint[0] * k); g = Math.max(g, B.tint[1] * k); b = Math.max(b, B.tint[2] * k);
+    }
+    const o = (j * W + i) * 4; data[o] = half(r); data[o + 1] = half(g); data[o + 2] = half(b); data[o + 3] = half(1);
+  }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true;
+  return t;
+}
+const studioTex = studioMap();
+scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(studioTex).texture;
+const key = new THREE.DirectionalLight(0xfff4e6, 2); key.position.set(...KEY); key.target.position.set(0, 4, 0); scene.add(key, key.target);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 8, far: 140 });
+const rim = new THREE.DirectionalLight(0xdce6ff, .75); rim.position.set(-40, 58, -48); scene.add(rim);   // high enough that flat glossy parts do not mirror it at the viewer
+key.shadow.bias = -.0002; key.shadow.normalBias = .05; key.shadow.radius = 5; key.shadow.blurSamples = 14;
+
+// small pictures drawn in code: brushed metal, labels, circuit boards
+function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let hdpeTex = null;
+function hdpe() {                                    // machined HDPE: a faint unevenness in its sheen, the odd smudge, fine speckle
+  return hdpeTex ??= paintTex(512, 512, (x, w, h) => {
+    const r = rng(41); x.fillStyle = "rgb(230,230,230)"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26; i++) { const cx = r() * w, cy = r() * h, rad = 30 + r() * 120, gr = x.createRadialGradient(cx, cy, 0, cx, cy, rad), v = r() < .7 ? 190 : 250; gr.addColorStop(0, `rgba(${v},${v},${v},${.25 + r() * .3})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = gr; x.fillRect(cx - rad, cy - rad, 2 * rad, 2 * rad); }
+    for (let i = 0; i < 9000; i++) { const v = 200 + r() * 55; x.fillStyle = `rgba(${v},${v},${v},.5)`; x.fillRect(r() * w, r() * h, 1.2, 1.2); }
+  }, { data: true });
+}
+function paintTex(w, h, draw, o = {}) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+  if (o.data !== true) t.colorSpace = THREE.SRGBColorSpace;
+  if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...o.repeat); }
+  return t;
+}
+
+// ---------- helpers ----------
+const parts = [], byId = {}, pickables = [], mats = new Map(), tubePaths = [];
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function part(id, name, text, home, out) {
+  const g = new THREE.Group(); g.position.set(...home);
+  g.userData = { id, name, text, home: V(...home), out: V(...out), fades: false };
+  scene.add(g); parts.push(g); byId[id] = g; return g;
+}
+// kind "glass" is clear plastic that bends the light behind it. Everything else is plastic, rubber or metal.
+function mat(g, color, o = {}) {
+  const key = g.userData.id + "|" + color + "|" + Object.entries(o).map(([k, v]) => k + ":" + (v && v.isTexture ? v.uuid : JSON.stringify(v))).join(",");
+  if (mats.has(key)) return mats.get(key);
+  const { kind, ...rest } = o;
+  const m = kind === "glass"
+    ? new THREE.MeshPhysicalMaterial({ color, roughness: .07, metalness: 0, transmission: 1, thickness: .35, ior: 1.47, ...rest })
+    : kind === "coat" ? new THREE.MeshPhysicalMaterial({ color, roughness: .3, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, ...rest })
+    : kind === "brushed" ? new THREE.MeshPhysicalMaterial({ color, roughness: .5, metalness: 1, anisotropy: .85, ...rest })   // brushed metal: highlights stretch along the grain
+    : color === 0xf1f0ea && !rest.map && !rest.roughnessMap ? new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: 0, roughnessMap: hdpe(), ...rest })
+    : new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: 0, ...rest });
+  m.userData.base = m.emissive.getHex(); m.userData.op = m.opacity; m.userData.kind = kind || ""; m.userData.t0 = m.transparent;
+  mats.set(key, m); return m;
+}
+function add(g, geo, m, x = 0, y = 0, z = 0) {
+  const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.userData.part = g; g.add(mesh); pickables.push(mesh);
+  if (geo.userData.path) tubePaths.push({ id: g.userData.id, path: geo.userData.path, r: geo.userData.r, at: V(x, y, z).add(g.userData.home) });
+  return mesh;
+}
+const addWorld = (g, geo, m) => add(g, geo, m, -g.userData.home.x, -g.userData.home.y, -g.userData.home.z);   // geometry given in plate coordinates
+// Nothing real has a razor-sharp edge: boxes get rounded edges and cylinders get a small chamfer on each rim.
+const box = (w, h, d) => { const s = Math.min(w, h, d); return s < .09 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, s < .7 ? 1 : s < 3 ? 2 : 3, Math.min(.13, s * .22)); };
+const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r);                // a box with softer edges
+function slab(x0, y0, x1, y1, r, t, holes = [], slots = []) {   // a flat plate t thick, with round holes [x, y, r] and slots [x0, x1, y, r]
+  const s = new THREE.Shape(), q = Math.PI / 2;
+  s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.absarc(x1 - r, y0 + r, r, -q, 0); s.lineTo(x1, y1 - r); s.absarc(x1 - r, y1 - r, r, 0, q); s.lineTo(x0 + r, y1); s.absarc(x0 + r, y1 - r, r, q, 2 * q); s.lineTo(x0, y0 + r); s.absarc(x0 + r, y0 + r, r, 2 * q, 3 * q);
+  for (const [x, y, hr] of holes) { const h = new THREE.Path(); h.absarc(x, y, hr, 0, 4 * q, true); s.holes.push(h); }
+  for (const [ax, bx, y, hr] of slots) { const h = new THREE.Path(); h.absarc(ax, y, hr, q, 3 * q); h.absarc(bx, y, hr, -q, q); s.holes.push(h); }
+  return new THREE.ExtrudeGeometry(s, { depth: t - .1, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 1, curveSegments: 8 }).translate(0, 0, .05);
+}
+const cylY = (r, h) => {
+  const b = Math.min(.07, r * .3, h * .3), e = b * .35, y = h / 2, P = (x, y) => new THREE.Vector2(x, y);
+  return new THREE.LatheGeometry([P(0, -y), P(r - b - e, -y), P(r - b, -y), P(r - b * .3, -y + b * .3), P(r, -y + b), P(r, -y + b + e), P(r, y - b - e), P(r, y - b), P(r - b * .3, y - b * .3), P(r - b, y), P(r - b - e, y), P(0, y)], r < .3 ? 16 : r < 1.2 ? 28 : 48);
+};
+const cylX = (r, h) => cylY(r, h).rotateZ(Math.PI / 2);
+const cylZ = (r, h) => cylY(r, h).rotateX(Math.PI / 2);
+const curve = pts => new THREE.CatmullRomCurve3(pts.map(p => V(...p)));
+function tube(pts, r, sides = r < .12 ? 6 : r < .3 ? 10 : 14) {
+  const c = curve(pts), g = new THREE.TubeGeometry(c, Math.round(THREE.MathUtils.clamp(c.getLength() * 2.4, 16, 320)), r, sides, false);
+  g.userData.path = c; g.userData.r = r; return g;
+}
+const DRUG = 0xff7a66, SALINE = 0x7cc8ff;          // colours of the two fluids: tenecteplase and saline
+// Small hardware. A screw sits on a surface at the point given, with its head facing along the axis.
+function bolt(g, x, y, z, axis = "y", r = .26, color = 0xc9ccd0) {
+  const h = r * 1.05, turn = { y: null, x: ["Z", -Math.PI / 2], "-x": ["Z", Math.PI / 2], z: ["X", Math.PI / 2], "-z": ["X", -Math.PI / 2] }[axis];
+  const head = cylY(r, h).translate(0, h / 2, 0), socket = new THREE.CylinderGeometry(r * .52, r * .52, .03, 6).translate(0, h + .006, 0);
+  for (const [geo, m] of [[head, mat(g, color, STEEL)], [socket, mat(g, 0x0b0c0d, { roughness: .7 })]]) { if (turn) geo["rotate" + turn[0]](turn[1]); add(g, geo, m, x, y, z); }
+}
+// A flat picture on a surface. facing: "x", "-x", "z", "-z", "y" (lying flat, read from the hinges side) or "y-" (lying flat, read from the front side)
+function decal(g, tex, w, h, facing, x, y, z, o = {}) {
+  const geo = new THREE.PlaneGeometry(w, h);
+  if (facing === "x") geo.rotateY(Math.PI / 2); else if (facing === "-x") geo.rotateY(-Math.PI / 2); else if (facing === "-z") geo.rotateY(Math.PI);
+  else if (facing === "y") geo.rotateX(-Math.PI / 2); else if (facing === "y-") geo.rotateX(-Math.PI / 2).rotateY(Math.PI);
+  const m = mat(g, 0xffffff, { map: tex, transparent: true, roughness: .6, ...o }); m.userData.flat = true;
+  return add(g, geo, m, x, y, z);
+}
+function pcb(base, seed, W = 256, H = 160) {         // a circuit board face: traces, chips, solder pads, mounting holes
+  return paintTex(W, H, x => {
+    const r = rng(seed); x.fillStyle = base; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(255,255,255,.13)"; x.lineWidth = 1.6;
+    for (let i = 0; i < 30; i++) { let px = r() * W, py = r() * H; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 3; k++) { if (r() < .5) px += (r() - .5) * W * .5; else py += (r() - .5) * H * .5; x.lineTo(px, py); } x.stroke(); }
+    for (let i = 0; i < 6; i++) { const cw = 16 + r() * W * .2, ch = 12 + r() * H * .22, cx = 14 + r() * (W - cw - 28), cy = 14 + r() * (H - ch - 28); x.fillStyle = "#c9ccd0"; for (let k = 0; k < cw / 6 - 1; k++) { x.fillRect(cx + 3 + k * 6, cy - 3, 3, 3); x.fillRect(cx + 3 + k * 6, cy + ch, 3, 3); } x.fillStyle = "#17191c"; x.fillRect(cx, cy, cw, ch); }
+    x.fillStyle = "#d9c27a"; for (let i = 0; i < 44; i++) { x.beginPath(); x.arc(8 + r() * (W - 16), 8 + r() * (H - 16), 2, 0, 7); x.fill(); }
+    for (const [cx, cy] of [[11, 11], [W - 11, 11], [11, H - 11], [W - 11, H - 11]]) { x.fillStyle = "#d9c27a"; x.beginPath(); x.arc(cx, cy, 7, 0, 7); x.fill(); x.fillStyle = "#101214"; x.beginPath(); x.arc(cx, cy, 3.4, 0, 7); x.fill(); }
+  });
+}
+const engraved = text => paintTex(1024, 128, (x, w, h) => { x.font = "800 84px 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "rgba(30,32,36,.88)"; try { x.letterSpacing = "5px"; } catch (e) {} x.fillText(text, w / 2, h / 2 + 4); });
+const written = n => paintTex(128, 128, (x, w) => { x.strokeStyle = x.fillStyle = "#12233f"; x.lineWidth = 5; x.beginPath(); x.ellipse(w / 2, w / 2 + 2, 40, 36, -.2, 0, 7); x.stroke(); x.font = "700 62px 'Marker Felt', 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, w / 2, w / 2 + 6); });
+const photoTex = name => { const t = new THREE.TextureLoader().load(name); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };   // cut from Farshad's own photos
+// The liquid. A thin tinted core runs inside every tube. Slow pulses travel along it the way the fluid flows, so the eye can follow each line.
+const PERIOD = 5.5, SPEED = 5;                      // cm between pulses, cm per second
+const pulse = paintTex(256, 4, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); for (let i = 0; i <= 32; i++) { const t = i / 32, v = Math.round(255 * (.74 + .26 * Math.exp(-Math.pow((t - .5) / .16, 2)))); g.addColorStop(t, `rgb(${v},${v},${v})`); } x.fillStyle = g; x.fillRect(0, 0, w, h); }, { repeat: [1, 1] });
+const liquidOf = (g, p) => mat(g, p ? SALINE : DRUG, { map: pulse, emissive: p ? SALINE : DRUG, emissiveMap: pulse, emissiveIntensity: .22, roughness: .25 });
+const along = (geo, d0, len) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (d0 + uv.getX(i) * len) / PERIOD); return geo; };   // measure the pulses in centimetres from the syringe
+function core(pts, r, d0) {                         // the liquid inside one tube; returns the geometry and how far along the route it ends
+  const c = curve(pts), len = c.getLength();
+  return [along(new THREE.TubeGeometry(c, Math.round(THREE.MathUtils.clamp(len * 2, 12, 260)), r * .58, 6, false), d0, len), d0 + len];
+}
+const walls = [];                                   // the beige tube walls: they turn more see-through while the fluid is shown moving
+const wallOf = g => { const m = mat(g, BEIGE, { roughness: .45, transparent: true, opacity: .86 }); if (!walls.includes(m)) walls.push(m); return m; };
+const WHITE = 0xf1f0ea, BLACK = 0x17181a, STEEL = { roughness: .24, metalness: 1 }, BEIGE = 0xe3d3a6;
+
+// Layout, seen from above. x runs from the channel panel (-) to the motors (+); z runs from the far side (-) to the
+// edge marked HINGES SIDE (+). The white parts are slabs about 1.9 cm thick.
+const T = 1.9, face = T / 2;
+// These numbers are MEASURED from Farshad's bench photos, using the baseplate's 2.5 cm hole grid as the ruler (see NOTES.md).
+const CX = -19.05, CZ = 12.25, LC = 10.25, HC = 18;   // the channel plate: where it stands, half its length, its height. It reaches the hinge edge
+const SZ = -1.25;                                  // the slides sit a little toward the valve end of the plate (measured from CZ)
+const rowY = i => 17.15 - i * 2.1;                 // channel rows, top (0) to bottom (7): 1E 1C 2E 2C 3E 3C 4E 4C
+const fluidOf = i => i % 2;                        // 0 = tenecteplase (experimental), 1 = saline (control)
+const COLZ = [7.55, 4.95];                         // the two stopcock columns, one per fluid, measured across the panel
+const PUMP = [12.85, 0, -10.6], PZ = [3.375, -3.375];   // the pump stand, and its two syringe pumps side by side
+const AXIS = 9.8;                                  // height of the lens axis, level with the middle of the channels
+const LENSZ = CZ + SZ;                             // the lens looks straight at the middle of the slides
+const CHL = 5;                                     // the length of a channel, from one Luer port to the other
+// The pinch valve plate carries on from the channel plate in the same line, after a small gap. It is lower and thicker.
+const HV = 13.8, TV = 3.4, GAP = 1.4, VZ = CZ - LC - GAP - 8;     // its height, thickness, the gap, and its middle
+const valveAt = i => [CX + TV / 2 + 1.2, i % 2 ? 4.8 : 10.2, VZ + 5.4 - Math.floor(i / 2) * 3.6];   // two rows of four pinch valves along it
+const bagZ = i => CZ + (i % 2 ? -2.8 : -6.8);      // the two collection bags, low on the back of the channel plate
+
+// ---------- baseplate ----------
+const plate = part("plate", "Baseplate", "A 45.5 cm aluminium plate. Every part of the experiment bolts to it.", [0, 0, 0], [0, 0, 0]);
+{
+  const H = 22.75, C = 2.4, B = .07, s = new THREE.Shape();
+  s.moveTo(-H + C, -H); s.lineTo(H - C, -H); s.lineTo(H, -H + C); s.lineTo(H, H - C); s.lineTo(H - C, H); s.lineTo(-H + C, H); s.lineTo(-H, H - C); s.lineTo(-H, -H + C); s.closePath();
+  // 19 x 19 tapped holes, 2.5 cm apart, right out to the edges. The corner ones are cut off, and the motor-end row has two gaps
+  for (let x = -22.5; x <= 22.5; x += 2.5) for (let z = -22.5; z <= 22.5; z += 2.5) if (Math.abs(x) + Math.abs(z) < 43 && !(x === 22.5 && (z === -17.5 || z === -12.5))) { const h = new THREE.Path(); h.absarc(x, z, .25, 0, Math.PI * 2, true); s.holes.push(h); }
+  for (const x of [-18.8, 18.8]) for (const z of [-16.2, 16.2]) { const h = new THREE.Path(); h.absarc(x, z, .62, 0, Math.PI * 2, true); s.holes.push(h); }   // the four larger holes
+  // mill-finish aluminium: fine grain along the plate, a few stray scratches
+  const grain = paintTex(1024, 1024, (x, w, h) => {
+    const r = rng(7); x.fillStyle = "#7c7c7c"; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16000; i++) { const y = r() * h, x0 = r() * w, len = 30 + r() * 380, v = r() < .5 ? 255 : 0; x.strokeStyle = `rgba(${v},${v},${v},${.03 + r() * .07})`; x.lineWidth = .6 + r() * 1.2; x.beginPath(); x.moveTo(x0, y); x.lineTo(x0 + len, y + (r() - .5) * 3); x.stroke(); if (x0 + len > w) { x.beginPath(); x.moveTo(x0 - w, y); x.lineTo(x0 + len - w, y); x.stroke(); } }
+    for (let i = 0; i < 90; i++) { const x0 = r() * w, y0 = r() * h, a = r() * 6.3, len = 40 + r() * 260; x.strokeStyle = `rgba(255,255,255,${.08 + r() * .16})`; x.lineWidth = .5 + r(); x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(x0 + Math.cos(a) * len * .5 + (r() - .5) * 30, y0 + Math.sin(a) * len * .5 + (r() - .5) * 30, x0 + Math.cos(a) * len, y0 + Math.sin(a) * len); x.stroke(); }
+  }, { data: true, repeat: [1 / 18, 1 / 18] });
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 1 - 2 * B, bevelEnabled: true, bevelThickness: B, bevelSize: B, bevelOffset: -B, bevelSegments: 2, curveSegments: 14 }).rotateX(-Math.PI / 2);
+  add(plate, geo, mat(plate, 0xd9dcdf, { kind: "brushed", roughness: .72, anisotropy: .5, roughnessMap: grain }), 0, -1 + B, 0);
+  decal(plate, engraved("HINGES SIDE"), 6.9, .86, "y-", 0, .006, 21.15, { roughness: .8 });       // between the first two rows of holes; both read from the front side, as on the real plate
+  decal(plate, engraved("FRONT SIDE"), 6.9, .86, "y-", 0, .006, -21.15, { roughness: .8 });
+}
+
+// ---------- syringe pumps on a raised frame along the far side ----------
+const pump = part("pump", "Syringe pumps", "Two syringes, each on its own pump. One holds tenecteplase and the other holds saline.", PUMP, [5, 7, -9]);
+const pushers = [], columns = [];                  // the bits that slide when a pump pushes, and the fluid columns that shorten as they do
+const DECK = 15.3, UP = DECK + T, FR = UP + .6;    // the post's height (the underside of the deck), the top of the deck, and the top of the frame's own base
+{
+  const w = mat(pump, WHITE), steel = mat(pump, 0xb9bdc3, STEEL);
+  add(pump, box(T, DECK, 9.5), w, 6.5, DECK / 2, -1.45);                      // the post at the motor end: 9.5 wide, its outer face 20.3 cm along the plate
+  for (const z of [-6.1, 6.1]) add(pump, box(T, DECK, 1.2), w, -10.8, DECK / 2, z);
+  for (const z of [.5, -4.5]) { add(pump, box(1.5, .3, 1.8), steel, 8.2, .15, z); add(pump, box(.3, 2.4, 1.8), steel, 7.6, 1.2, z); bolt(pump, 8.7, .3, z, "y", .3); bolt(pump, 7.75, 1.7, z, "x", .26); }
+  for (const z of [-5.2, 0, 5.2]) bolt(pump, 7.05, FR + 6, z, "y", .2);
+  for (const x of [-10.6, -5, 1, 7.6]) for (const z of [-6.2, 6.2]) bolt(pump, x, UP, z, "y", .22);
+  const zinc = mat(pump, 0xcfd2d6, { roughness: .34, metalness: .6 });          // the toggle latch that holds the deck down: plate, lever, catch and wire bail
+  add(pump, box(.12, 4.4, 2.6), zinc, 7.52, 12.4, 0); add(pump, box(.5, 3.2, 1.5), zinc, 7.82, 13, 0); add(pump, box(.6, .7, 1.7), zinc, 7.8, DECK - .2, 0);
+  for (const z of [-.95, .95]) add(pump, cylY(.09, 4.6), zinc, 8.05, 10.9, z); add(pump, cylZ(.09, 2), zinc, 8.05, 8.6, 0);
+  for (const [y, z] of [[10.6, -1], [10.6, 1], [14.2, -1], [14.2, 1]]) bolt(pump, 7.58, y, z, "x", .14);
+  add(pump, box(20.5, T, 13.4), w, -1.5, DECK + T / 2, 0);                   // the deck runs from 1.1 to 21.6 cm along the plate
+  add(pump, box(20.5, .6, 12.6), w, -1.5, UP + .3, 0);
+  add(pump, box(.6, 6, 13), w, 7.05, FR + 3, 0);                             // the plate the motors bolt to
+  add(pump, box(.6, 5, 13), w, 4.45, FR + 2.5, 0);                           // the plate that carries the screws' bearings; the couplers show in the pocket between
+  const SY = FR + 6.3, X0 = -17.3, LEN = 5;         // the syringes' axis height, where each barrel's shoulder is, and how much fluid column shows at the start
+  const clear = mat(pump, 0xf3f8fa, { kind: "glass", thickness: .3 }), rubber = mat(pump, 0x1b1c1e, { roughness: .7 }), poly = mat(pump, 0xe9ebe6, { roughness: .45 }), bush = mat(pump, 0x55585d, { roughness: .35, metalness: .8 });
+  const fuse = list => mergeGeometries(list.map(([geo, x = 0, y = 0, z = 0]) => {          // several shapes as one piece, so each sliding piece costs one draw
+    const g = geo.index ? geo.toNonIndexed() : geo; for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv"].includes(k)) g.deleteAttribute(k);
+    return g.translate(x, y, z);
+  }), false);
+  const scale = paintTex(1024, 900, (x, w, h) => {  // wrapped once round the barrel: across is round it, down is along it from the shoulder
+    const cm = h / 5.6, at = ml => (.35 * ml - .1) * cm, U = u => u * w;
+    x.strokeStyle = x.fillStyle = "#15171b";
+    for (let ml = .5; ml <= 15.5; ml += .5) { const k = ml % 5 === 0 ? .1 : ml % 1 === 0 ? .06 : .035; x.lineWidth = ml % 5 === 0 ? 6 : 4; x.beginPath(); x.moveTo(U(.05), at(ml)); x.lineTo(U(.05 + k), at(ml)); x.stroke(); }
+    x.textAlign = "center"; x.textBaseline = "middle";
+    for (const ml of [5, 10, 15]) { x.save(); x.translate(U(.185), at(ml)); x.rotate(Math.PI / 2); x.font = "700 54px Helvetica, Arial, sans-serif"; x.fillText(ml, 0, 0); x.restore(); }
+    x.save(); x.translate(U(.185), at(2.3)); x.rotate(Math.PI / 2); x.font = "600 36px Helvetica, Arial, sans-serif"; x.fillText("mL", 0, 0); x.restore();
+    const lx = U(.24), lw = U(.2), ly = at(3.6), lh = at(15.6) - ly, r = rng(11);       // the paper label, with lines of small print and a square code
+    x.fillStyle = "#f6f6f2"; x.fillRect(lx, ly, lw, lh);
+    x.fillStyle = "#3a3d44"; for (let i = 0; i < 5; i++) x.fillRect(lx + 16 + i * 26, ly + 18, i ? 9 : 15, lh * (i ? .34 + r() * .2 : .5));
+    const cs = 9, bx = lx + lw - 16 - cs * 12, by = ly + lh - 16 - cs * 12; for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) if (!i || j === 11 || r() < .5) x.fillRect(bx + i * cs, by + j * cs, cs, cs);
+  });
+  const marks = mat(pump, 0xffffff, { map: scale, alphaTest: .5, roughness: .55 }); marks.userData.flat = true;
+  PZ.forEach((z, p) => {
+    for (const dz of [-2, 2]) add(pump, cylX(.4, 15.4), steel, -3.15, FR + 3.9, z + dz);
+    add(pump, cylX(.28, 16), mat(pump, 0x8d9197, STEEL), -2.85, FR + 3.5, z);
+    add(pump, box(2.6, 6.6, 5.6), w, -10.3, FR + 3.3, z);                    // each syringe has its own holder block, with a clamp and a black knob on top
+    add(pump, box(2.4, 1.2, 3), w, -10.3, FR + 7.2, z);
+    add(pump, cylY(.75, 1.1), mat(pump, BLACK, { roughness: .6 }), -10.3, FR + 8.3, z); add(pump, cylY(.2, .5), steel, -10.3, FR + 7.95, z);
+    for (const dz of [-2.2, 2.2]) bolt(pump, -10.3, FR + 6.6, z + dz, "y", .22);
+    // A 20 mL syringe. The clamp grips its barrel, the finger flange sits behind the clamp, and 5.7 cm of barrel overhangs toward the channels.
+    add(pump, cylX(1, 8.4), clear, -13.1, SY, z);
+    add(pump, new THREE.CylinderGeometry(.3, 1, .4, 32).rotateZ(Math.PI / 2), clear, X0 - .2, SY, z);      // its shoulder
+    add(pump, cylX(.46, .7), clear, -18, SY, z); add(pump, cylX(.2, 1.1), w, -18.1, SY, z);                // the Luer-lock collar and the tip inside it
+    add(pump, cylX(1, .16).scale(1, 1, 1.75), clear, -8.9, SY, z);                                         // the finger flange
+    add(pump, new THREE.CylinderGeometry(1.008, 1.008, 5.6, 48, 1, true).rotateZ(Math.PI / 2), marks, -14.4, SY, z);   // the printed scale and the label
+    const fluid = mat(pump, p ? SALINE : DRUG, { roughness: .15 });
+    add(pump, new THREE.CylinderGeometry(.2, .9, .34, 28).rotateZ(Math.PI / 2), fluid, X0 - .17, SY, z);
+    const column = add(pump, cylX(.9, 1), fluid, X0 + LEN / 2, SY, z); column.scale.x = LEN; column.userData.live = true; columns.push(column);
+    // What slides: the rubber stopper, the plunger rod and its thumb press, and the carriage on the guide rods that pushes it.
+    const slide = [
+      add(pump, fuse([[cylX(.86, .8), X0 + LEN + .4, SY, z], [cylX(.93, .2), X0 + LEN + .13, SY, z], [cylX(.93, .2), X0 + LEN + .63, SY, z], [new THREE.CylinderGeometry(.3, .86, .2, 28).rotateZ(Math.PI / 2), X0 + LEN - .1, SY, z]]), rubber),
+      add(pump, fuse([[new THREE.BoxGeometry(11.2, 1.3, .14), -5.9, SY, z], [new THREE.BoxGeometry(11.2, .14, 1.3), -5.9, SY, z], [cylX(.8, .1), -11.35, SY, z], [cylX(.8, .1), -8.2, SY, z], [cylX(1.05, .2), -.3, SY, z]]), poly),
+      add(pump, fuse([[rbox(2.8, 3.4, 5.6, .25), 1, FR + 3.6, z], [rbox(2.2, 3, 3, .2), .9, SY, z],                                 // the carriage: a block on the two rods, and the post that presses the thumb press
+                      [box(.22, 2.6, .8), -.55, SY, z - 1.1], [box(.22, 2.6, .8), -.55, SY, z + 1.1], [box(.5, .3, 3), -.42, SY + 1.4, z], [box(.5, .3, 3), -.42, SY - 1.4, z]]), w),   // the lips that hold it
+      add(pump, fuse([[cylX(.62, 3.3), 1, FR + 3.9, z - 2], [cylX(.62, 3.3), 1, FR + 3.9, z + 2], [cylX(.5, .5), 2.6, FR + 3.5, z]]), bush),   // its two linear bearings and the nut on the screw
+    ];
+    pushers.push(slide.map(m => { m.userData.live = true; return { m, x: m.position.x }; }));
+  });
+}
+
+// ---------- stepper motors and their drivers at the +x end of the pumps ----------
+// Their label faces are 24.1 cm along the plate, so they hang 1.3 cm over its edge, as on the real rig.
+const motorFace = photoTex("motor-face.webp");
+const motors = part("motors", "Motors and drivers", "A stepper motor turns a screw behind each syringe to push the plunger. The small red boards on top are the motor drivers, wired to the Raspberry Pi.", [PUMP[0] + 8.85, 0, PUMP[2]], [9, 8, -9]);
+// Each driver is a small red board lying on a white printed cradle behind its motor, pins up, with a jumper plug on each pin that is
+// used (bench photos A, C and D). Its long side runs along the plate: the power row (motor supply, then the motor's four wires) on the
+// outer side, the logic row (wires from the Raspberry Pi) on the inner side.
+const DRV = { x: -3.1, y: FR + 6.28 };              // the middle of each driver board, in the motors' own coordinates
+const drvPin = j => DRV.x - .889 + j * .254, DRV_TOP = DRV.y + 1.73;   // a pin along the board (0 to 7), and the height of the plug tops
+PZ.forEach((z, p) => {
+  add(motors, box(3.3, 4.2, 4.2), mat(motors, BLACK, { roughness: .45 }), .45, FR + 3.5, z);
+  for (const x of [-1.35, 2.25]) add(motors, box(.3, 4.2, 4.2), mat(motors, 0xb9bdc3, STEEL), x, FR + 3.5, z);
+  decal(motors, motorFace, 4.2, 4.2, "x", 2.412, FR + 3.5, z, { roughness: .42 });
+  const alu = mat(motors, 0xd3d6da, { roughness: .32, metalness: .65 });                   // the flexible aluminium coupler between the motor and its screw
+  add(motors, cylX(.95, 2.3), alu, -3.1, FR + 3.5, z); for (const x of [-3.5, -3.1, -2.7]) add(motors, cylX(.97, .05), mat(motors, 0x4a4d52, { roughness: .5 }), x, FR + 3.5, z);
+  add(motors, box(.6, .5, 1.6), mat(motors, 0xf1f0ea, { roughness: .5 }), 1.6, FR + 5.75, z);   // the motor's own plug, on top of it near its face
+  const s = z > 0 ? 1 : -1, zp = z + s * .635, zl = z - s * .635;
+  const black = mat(motors, 0x141516, { roughness: .55 }), pin = mat(motors, 0xd8b65a, { roughness: .3, metalness: .8 }), sink = mat(motors, 0x2a2c30, { roughness: .42, metalness: .5 });
+  add(motors, box(3.2, 1.2, 2.6), mat(motors, WHITE), DRV.x, FR + 5.6, z);                          // the cradle, on the bearing plate
+  add(motors, box(2.03, .16, 1.52), mat(motors, 0xb52a2a, { roughness: .5 }), DRV.x, DRV.y, z);    // the board: 20 x 15 mm
+  decal(motors, pcb("#b52a2a", 21 + p, 204, 152), 2.03, 1.52, "y", DRV.x, DRV.y + .085, z, { kind: "coat", roughness: .5, transparent: false });
+  add(motors, box(.85, .28, .85), sink, DRV.x + .2, DRV.y + .22, z);                                // a small heat sink on its chip
+  for (let f = 0; f < 4; f++) add(motors, box(.85, .4, .09), sink, DRV.x + .2, DRV.y + .55, z - .3 + f * .2);
+  add(motors, cylY(.17, .14), mat(motors, 0xd9dcdf, { roughness: .35, metalness: .6 }), DRV.x - .7, DRV.y + .15, z);   // the current-setting screw
+  const wired = [[0, 1, 2, 3, 4, 5], [0, 3, 4, 6, 7]];                                              // the pins that have a plug on them: power row, logic row
+  [zp, zl].forEach((zr, row) => {
+    add(motors, box(2.03, .25, .25), black, DRV.x, DRV.y + .205, zr);                                // the header strip
+    for (let j = 0; j < 8; j++) {
+      if (wired[row].includes(j)) add(motors, box(.25, 1.4, .25), black, drvPin(j), DRV.y + 1.03, zr);
+      else add(motors, new THREE.BoxGeometry(.064, .6, .064), pin, drvPin(j), DRV.y + .63, zr);
+    }
+  });
+  // The motor's own cable: from its plug, out over its outer side, down that side in a loop held by two zip ties, then back up to the
+  // driver's four motor pins (bench photo D shows the cables coiled round the motors' sides like this).
+  const run = [[[1.6, FR + 6, z], [0, 0, 1]], [[1.5, FR + 6.7, z + s * .5], [.7, 0, .7]], [[.9, FR + 6.6, z + s * 2], [1, 0, 0]], [[.5, FR + 5.7, z + s * 2.42], [1, 0, 0]],
+    [[.2, FR + 3.4, z + s * 2.42], [1, 0, 0]], [[.6, FR + 1.95, z + s * 2.42], [.7, .7, 0]], [[1.6, FR + 2.1, z + s * 2.42], [0, 1, 0]], [[1.9, FR + 3.4, z + s * 2.42], [1, 0, 0]],
+    [[1.3, FR + 5.2, z + s * 2.47], [1, 0, 0]], [[.3, FR + 4.9, z + s * 2.6], [1, 0, 0]], [[-.4, FR + 2.8, z + s * 2.64], [1, 0, 0]], [[.8, FR + 1.6, z + s * 2.64], [.7, .7, 0]],   // a second turn of the coil
+    [[2.05, FR + 2.6, z + s * 2.62], [0, 1, 0]], [[1.7, FR + 5.1, z + s * 2.56], [1, 0, 0]], [[.2, FR + 6.9, z + s * 1.9], [1, 0, 0]], [[-1.6, DRV_TOP + .5, zp + s * .3], [1, 0, 0]]];
+  [0xc8202a, 0x2f7fd6, 0x2e9b57, 0x1d1f22].forEach((c, i) => {
+    const k = (i - 1.5) * .075, x = drvPin(2 + i);
+    add(motors, new THREE.TubeGeometry(curve([...run.map(([q, d]) => [q[0] + d[0] * k, q[1] + d[1] * k, q[2] + d[2] * k]), [x, DRV_TOP + .55, zp], [x, DRV_TOP, zp]]), 180, .05, 6, false), mat(motors, c, { roughness: .5 }));
+  });
+  const tie = mat(motors, 0xf2f2ee, { roughness: .45 }), cable = curve(run.map(([q]) => q));
+  for (const t of [.25, .47, .7]) {
+    const at = cable.getPointAt(t), dir = cable.getTangentAt(t);
+    add(motors, new THREE.TorusGeometry(.2, .035, 6, 18).lookAt(dir).translate(at.x, at.y, at.z), tie);
+    add(motors, box(.16, .16, .16).translate(at.x, at.y, at.z + s * .2), tie);
+  }
+});
+
+// ---------- the routes the fluid takes, in plate coordinates ----------
+// syringe -> down under the pumps -> three-way stopcocks -> pinch valve -> inlet stopcock -> loop -> channel -> out the
+// far end -> collection bag. Farshad gave this order; the exact paths of the tubes between the parts are guesses.
+// Two rows of four three-way stopcocks on the baseplate, between the pinch valves and the lens. Each row runs across the plate
+// (along z), and each syringe's tube enters its row from the FRONT SIDE end.
+const TWY = .9, ROWX = [-9.2, -11.6], ROWZ = [-3.4, -6.2, -9, -11.8], ROWEND = -12.8;
+const SYR = [PUMP[0] - 18.65, FR + 6.3];           // the tip of each syringe: how far along the plate, and how high
+const twZ = p => PUMP[2] + PZ[p];                  // where each syringe sits across the plate
+const twAt = i => [ROWX[fluidOf(i)], TWY, ROWZ[Math.floor(i / 2)]];            // the stopcock that feeds channel i
+const twOut = i => { const [x, y, z] = twAt(i); return [x - .9, y, z]; };      // its side port, facing the plates
+const supply = p => {                               // each syringe's clear tube swings out toward the FRONT SIDE edge, drops to the baseplate and enters its row from that end
+  const z0 = twZ(p), rx = ROWX[p], [sx, sy] = SYR;
+  return p
+    ? [[sx, sy, z0], [sx - 1.7, sy - .7, z0 - .5], [-10.2, 14, -16.2], [-11.4, 4.5, -16.6], [-11.8, 1.5, -15.6], [rx, 1, -14.2], [rx, TWY, ROWEND]]
+    : [[sx, sy, z0], [sx - 1.6, sy - .7, z0 - .6], [-8.6, 16, -11.5], [-8.1, 6, -15.4], [-8.5, 1.8, -15.6], [rx - .1, 1.1, -14.4], [rx, TWY, ROWEND]];
+};
+const feed = i => {
+  const [x, y, z] = valveAt(i), o = twOut(i), far = !fluidOf(i);              // the far row's lines pass over the near row
+  return [o, [o[0] - (far ? 1.5 : .8), far ? 3.6 : 2.2, o[2]], [-13.5, Math.max(2.6, y - 3), (o[2] + z) / 2], [x + 2.6, y - .5, z + .2], [x + 1.3, y, z]];
+};
+const inletZ = i => CZ + COLZ[fluidOf(i)];
+const cockY = i => rowY(i - i % 2) - 1.05;        // the two stacks' stopcocks sit level with each other, one pair to each pair of rows (3.9 cm apart on the real plate)
+const END = CZ + LC;                                // the HINGES SIDE end of the channel plate. The inlet tubes come round it; no tube goes through a plate
+const toInlet = i => {                              // pinch valve -> over the top of the valve plate -> along the back of the channel plate -> round its end -> into the stopcock
+  const [x, y, z] = valveAt(i), r = rowY(i), b = CX - face - .45, f = CX + face + .85, zi = inletZ(i), ys = cockY(i);
+  const round = fluidOf(i)
+    ? [[b - .3, r, END + .6], [CX - .6, r, END + 1.6], [CX + 1.6, r, END + 1.7], [f + 1.1, r, END + 1], [f + 1.3, r, zi + 2.3], [f + .5, r + .15, zi + 1.35], [f, ys, zi + .75]]   // inner column: pass in front of the outer column, under its tap, then turn in
+    : [[b - .15, r, END + .45], [CX - .5, r, END + 1.2], [CX + .9, r, END + 1.25], [f, r, END + .9], [f, r - .15, zi + 1.8], [f, ys, zi + .75]];
+  return [[x + 1.3, y, z], [x + 1.6, y + 1.1, z + 1.3], [CX + TV / 2 + .7, HV + .2, z + 1.8], [CX + .7, HV + .55, z + 1.9], [CX - .5, HV + .5, Math.min(z + 4, VZ + 7)], [b, HV + .5, VZ + 8.2], [b, HV + .5, CZ - LC + .1], [b, r, CZ - LC + 3.8], [b, r, END - 1], ...round];
+};
+const PORT = [LENSZ + CHL / 2, LENSZ - CHL / 2];   // each slide's two Luer ports: the inlet toward the HINGES SIDE, the outlet toward the valves
+const loop = i => {                                 // out of the stopcock's angled side port, a drooping loop, then back into the slide's inlet port
+  const ye = rowY(i), ys = cockY(i), xf = CX + face, zs = inletZ(i) - 1.34, ze = PORT[0];
+  return [[xf + 2.19, ys, zs], [xf + 3, ys - .25, zs - .8], [xf + 4.2, Math.min(ys, ye) - .9, (zs + ze) / 2 - .2], [xf + 4, ye - .9, ze - 1.1], [xf + 3.2, ye - .3, ze - .25], [xf + 2.1, ye, ze]];
+};
+const exit = i => {                                 // channel -> through the gap between the two plates, above the bracket -> round to the bags on the back
+  const r = rowY(i), g = 13.5 - i * .5, zg = CZ - LC - GAP / 2, xf = CX + face;
+  const tail = fluidOf(i) ? [[CX - face - 1.75, g - .2, zg + .4], [CX - face - 2.5, 10.4, zg + 1.5], [CX - face - 2.6, 9.4, bagZ(i) - 2], [CX - face - 1.9, 7.55, bagZ(i)]]
+                          : [[CX - face - 1.55, g - .4, zg + .6], [CX - face - 1.95, 9.1, bagZ(i) - 1.1], [CX - face - 1.9, 7.55, bagZ(i)]];
+  return [[xf + 2.1, r, PORT[1]], [xf + 2.4, r + (g - r) * .25, PORT[1] - 1.9], [xf + 1.4, r + (g - r) * .8, zg + 2.3], [xf + .75, g, zg + .9], [xf + .15, g, zg + .05], [CX, g, zg], [CX - face - .35, g, zg], ...tail];
+};
+
+// ---------- three-way stopcocks: two rows of four on the baseplate, one row per syringe, one stopcock per line ----------
+const TW = [-10.4, 0, -7.6];
+const threeway = part("threeway", "Three-way stopcocks", "Two rows of four on the baseplate, one row for each syringe. Each stopcock sends one line on to a pinch valve.", TW, [2, 2, -16]);
+ROWX.forEach(rx => {
+  add(threeway, cylZ(.34, 10.4), mat(threeway, 0xf4f4f0, { roughness: .35 }), rx - TW[0], TWY, 0);
+  for (const z of ROWZ) { add(threeway, cylY(.52, .9), mat(threeway, 0xf4f4f0, { roughness: .35 }), rx - TW[0], TWY, z - TW[2]); add(threeway, box(1.6, .36, .55), mat(threeway, 0xf2c230, { roughness: .45 }), rx - TW[0], TWY + .65, z - TW[2]); }
+});
+
+// ---------- inlet stopcocks: two stacks of four, with purple Luer collars and a pink-hubbed side port to each channel ----------
+const cocks = part("stopcocks", "Inlet stopcocks", "The last fitting before each channel. A short loop of tubing carries the fluid in.", [CX, 0, CZ], [-9, 3, 9]);
+{
+  const white = mat(cocks, 0xfafafa, { roughness: .35 }), clear = mat(cocks, 0xf4f8fa, { kind: "glass", roughness: .15, thickness: .3 });
+  const cap = mat(cocks, 0xb99ae6, { kind: "glass", roughness: .2 }), pink = mat(cocks, 0xf6c3dc, { kind: "glass", roughness: .22 }), X = face + .85;
+  const CY = cockY(4) + 2.1;                                               // the pipe clamp grips the outer stack here, between its second and third stopcocks
+  COLZ.forEach((z, p) => {
+    add(cocks, cylY(.3, 16.3), clear, X, 10.7, z);                         // the clear bodies, end to end
+    for (let i = p; i < 8; i += 2) {
+      const y = cockY(i);
+      add(cocks, cylY(.5, 1.25), clear, X, y, z);
+      add(cocks, cylX(.5, .7), white, X + .55, y, z); add(cocks, box(.34, .46, 1.1), white, X + 1.02, y, z + .3);   // the white tap and its lever
+      if (p || y + 2.1 !== CY) { add(cocks, cylY(.48, 1.3), cap, X, y + 2.1, z); for (const dy of [-.4, -.13, .14, .41]) add(cocks, cylY(.56, .1), cap, X, y + 2.1 + dy, z); }   // the purple collar above it
+      add(cocks, cylZ(.3, 1.9).rotateY(Math.PI * .75), pink, X + .67, y, z - .67);                                  // the side port, angled toward the slides
+    }
+  });
+  for (let i = 0; i < 8; i++) addWorld(cocks, tube(loop(i), .24), wallOf(cocks));
+  const zinc = mat(cocks, 0xd0d3d7, { roughness: .36, metalness: .55 });      // the zinc pipe clamp round the outer stack, with its screw
+  add(cocks, new THREE.TorusGeometry(.6, .09, 8, 20, Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2).scale(1, 5, 1), zinc, X, CY, COLZ[0]);
+  for (const k of [-1, 1]) add(cocks, box(.85, .9, .14), zinc, face + .43, CY, COLZ[0] + k * .6);
+  add(cocks, box(.14, .9, 1.1), zinc, face + .07, CY, COLZ[0] + 1.15); bolt(cocks, face + .14, CY, COLZ[0] + 1.3, "x", .2);
+}
+
+// ---------- channel panel: stands across the -x end, its channels facing the camera ----------
+const chanAt = [];
+const chip = part("channels", "Ibidi channels", "Eight channels in four pairs, each holding a clot. In every pair, one channel gets tenecteplase and the other gets saline.", [CX, 0, CZ], [-9, 2, 0]);
+{
+  add(chip, box(T, HC, 2 * LC), mat(chip, WHITE), 0, HC / 2, 0);
+  add(chip, box(.5, 17.6, 8.3), mat(chip, 0xf2f8fb, { kind: "glass", thickness: .5, ior: 1.49 }), face + .3, 10.6, SZ);   // the clear cover stands a little higher than the plate
+  // Each ibidi slide is a clear strip with one channel down its middle and a Luer port at each end. They are drawn onto the plate, under the cover.
+  const slide = paintTex(906, 240, (x, w, h) => {
+    x.fillStyle = "#f1f0ea"; x.fillRect(0, 0, w, h);      // the plate's own white, so the picture can be solid: clear parts only show solid things behind them
+    x.fillStyle = "#dfe9ee"; x.strokeStyle = "rgba(96,118,130,.75)"; x.lineWidth = 4; x.beginPath(); x.roundRect(3, 6, w - 6, h - 12, 10); x.fill(); x.stroke();
+    x.fillStyle = "#f3f7f9"; x.strokeStyle = "rgba(90,110,122,.65)"; x.lineWidth = 3; x.beginPath(); x.roundRect(w / 2 - 330, h / 2 - 34, 660, 68, 30); x.fill(); x.stroke();
+    for (const cx of [w / 2 - 300, w / 2 + 300]) { x.beginPath(); x.arc(cx, h / 2, 46, 0, 7); x.stroke(); }
+    x.font = "italic 700 30px Helvetica, Arial, sans-serif"; x.fillStyle = "rgba(60,80,95,.75)"; x.fillText("ibidi", 22, h - 24);
+  });
+  const tower = mat(chip, 0xf4f8fa, { kind: "glass", roughness: .12, thickness: .2 }), hub = mat(chip, 0xf7d3e4, { kind: "glass", roughness: .25 });
+  for (let i = 0; i < 8; i++) {
+    decal(chip, slide, 7.55, 2, "x", face + .03, rowY(i), SZ, { roughness: .45, transparent: false });
+    chanAt.push(add(chip, new THREE.BoxGeometry(.05, .46, CHL), liquidOf(chip, fluidOf(i)), face + .6, rowY(i), SZ));   // its pulses are lined up with the tubes once the routes are measured
+    add(chip, box(.12, .42, 1.6), mat(chip, 0x8a0d15, { roughness: .35 }), face + .62, rowY(i), SZ + .2);     // the clot; it never changes here
+    for (const z of [CHL / 2, -CHL / 2]) {           // the slide's own port, then the pink Luer connector that carries the tube
+      add(chip, cylX(.31, 1), tower, face + .6, rowY(i), SZ + z);
+      add(chip, cylX(.4, .55), hub, face + 1.3, rowY(i), SZ + z); for (const x of [1.14, 1.34]) add(chip, cylX(.47, .1), hub, face + x, rowY(i), SZ + z);
+      add(chip, cylX(.23, .62), hub, face + 1.8, rowY(i), SZ + z);
+    }
+  }
+}
+for (const y of [1.6, 3.5, 7.7, 11.9, 16.1, 18.9]) for (const z of [-3.75, 3.75]) bolt(chip, face + .55, y, SZ + z, "x", .19);   // the screws that hold the clear cover
+{                                                   // the marker labels beside the rows, as written on the real plate: 1e 5c 2e 6c 3e 7c 4e 8c
+  const pen = t => paintTex(160, 96, (x, w, h) => { x.font = "700 64px 'Marker Felt', 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "rgba(38,40,52,.86)"; x.translate(w / 2, h / 2); x.rotate(-.12); x.fillText(t, 0, 4); });
+  for (let i = 0; i < 8; i++) decal(chip, pen(`${Math.floor(i / 2) + 1 + (i % 2 ? 4 : 0)}${i % 2 ? "c" : "e"}`), 1.25, .75, "x", face + .015, rowY(i) + .55, SZ + 5.05, { roughness: .7 });
+}
+
+// ---------- pressure sensors on the back of the channel panel, with a tap line from each side of the clot ----------
+const pressure = part("pressure", "Pressure sensors", "Two sensors on the back of the board. One reads the pressure before the clot and one reads it after.", [CX, 0, CZ], [-12, 3, 0]);
+const PS = [[14, 4], [11.9, -4]];                  // where the two sensors sit on the back: height, and distance along the plate
+{
+  const clear = mat(pressure, 0xf3f8fa, { kind: "glass", thickness: .2 }), dark = mat(pressure, 0x17181a, { roughness: .5 }), leg = mat(pressure, 0xc9ccd0, { roughness: .3, metalness: .7 });
+  const PX = -face - 1.1;                           // each Honeywell ABP2 sensor is a small black DIP part with two barbed ports, on its own little board
+  for (const [y, z] of PS) {
+    add(pressure, box(.16, 2.6, 3.4), mat(pressure, 0x1f6b46, { roughness: .5 }), PX, y, z); decal(pressure, pcb("#1f6b46", 9, 204, 156), 3.3, 2.5, "-x", PX - .085, y, z, { kind: "coat", roughness: .45, transparent: false });
+    for (const [dy, dz] of [[1, 1.4], [-1, -1.4]]) { add(pressure, cylX(.2, .95), mat(pressure, 0xf4f4f0, { roughness: .4 }), -face - .5, y + dy, z + dz); bolt(pressure, PX - .08, y + dy, z + dz, "-x", .16); }
+    add(pressure, box(.55, 1.25, 1), dark, PX - .36, y, z);
+    for (const dz of [-.56, .56]) for (let i = 0; i < 4; i++) add(pressure, new THREE.BoxGeometry(.3, .07, .05), leg, PX - .2, y - .38 + i * .254, z + dz);
+    for (const dy of [.28, -.28]) { add(pressure, cylX(.11, .95), dark, PX - 1.05, y + dy, z); for (const dx of [1.05, 1.3]) add(pressure, cylX(.16, .1), dark, PX - dx, y + dy, z); }
+    add(pressure, box(.25, .25, 1.03), dark, PX - .2, y - 1.05, z); for (let i = 0; i < 4; i++) add(pressure, new THREE.BoxGeometry(.6, .064, .064), leg, PX - .45, y - 1.05, z + (i - 1.5) * .254);   // the four-pin header for power and the I2C lines
+    add(pressure, box(1.4, .26, 1.03), dark, PX - 1, y - 1.05, z);                    // and the plug of the four wires that go to the Raspberry Pi
+  }
+  const tip = n => [PX - 1.5, PS[n][0] + .28, PS[n][1]];                               // the end of each sensor's upper port
+  add(pressure, tube([[face + .85, 2.6, COLZ[0]], [face + 1, 1.3, COLZ[0] + .9], [face + .5, .6, LC + .7], [-.2, .5, LC + 1.1], [-face - 2.6, 5, 8], [-face - 3.3, PS[0][0] - 1.4, PS[0][1] + 1.4], [PX - 2.3, PS[0][0] + .15, PS[0][1] + .3], tip(0)], .2), clear);   // starts at the foot of the outer stopcock stack
+  add(pressure, tube([[-face - 1, 12.6, -LC - GAP / 2], [-face - 2.4, 13, -LC + .8], [-face - 3.2, 13.2, -7], [PX - 2.4, PS[1][0] + .7, PS[1][1] - 1], [PX - 2.3, PS[1][0] + .33, PS[1][1] - .2], tip(1)], .2), clear);   // taps the outlet lines where they come through the gap
+}
+
+// ---------- ring light, between the lens and the channels ----------
+const ring = part("ring", "Ring light", "Lights the channels evenly. The camera looks through the middle.", [-9.6, 0, LENSZ], [-1, 21, 0]);
+{
+  const RI = 6.1, RO = 9.3, D = 1.3, shell = mat(ring, 0x1b1c1e, { roughness: .5 });       // a thick black housing, 2.6 cm deep, with a wide white diffuser on the side facing the channels
+  const turned = pts => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), 96).rotateZ(Math.PI / 2);   // radius, then distance toward the channels
+  add(ring, turned([[RI, -D + .2], [RI + .2, -D], [RO - .3, -D], [RO, -D + .3], [RO, D - .15], [RO - .15, D], [RO - .45, D], [RO - .45, D - .3]]), shell, 0, AXIS, 0);
+  add(ring, turned([[RI + .45, D - .3], [RI + .45, D], [RI + .15, D], [RI, D - .15], [RI, -D + .2]]), shell, 0, AXIS, 0);
+  add(ring, turned([[RO - .45, D - .3], [RO - 1, D - .14], [(RI + RO) / 2, D - .08], [RI + 1, D - .14], [RI + .45, D - .3]]), mat(ring, 0xffffff, { emissive: 0xfff1d6, emissiveIntensity: 8, roughness: .4 }), 0, AXIS, 0);   // the lit diffuser, slightly domed
+  for (const f of [-.55, .55]) add(ring, turned([[RO, f - .04], [RO + .035, f], [RO, f + .04]]), mat(ring, 0x2c2d30, { roughness: .4 }), 0, AXIS, 0);   // the two seams round the housing
+  add(ring, rbox(2.2, .9, 2.6, .2), shell, .1, AXIS + RO + .25, 0);                         // the tab on its rim, with the dimmer wheel and the cable socket
+  add(ring, cylZ(.42, .5), mat(ring, 0x2c2d30, { roughness: .4 }), .1, AXIS + RO + .35, 1.4);
+  add(ring, new THREE.TubeGeometry(curve([[1.2, AXIS + RO + .2, 0], [1.7, AXIS + RO - .5, -2.5], [1.7, AXIS + 4.4, -9.9], [1.7, 6, -10.3], [2.2, .5, -9.8], [4.5, .25, -9.8], [5.8, .25, -12.2], [10, .25, -16.5], [15, .3, -19.3], [17.3, 1.2, -20]]), 90, .13, 8, false), mat(ring, 0x161718, { roughness: .6 }));   // its power lead: down outside the rim, round the end of the panel and across to the power block
+  add(ring, rbox(2.6, .5, 7.6, .12), shell, 0, .25, 0); add(ring, box(1.5, 1.1, 2.6), shell, 0, .75, 0);   // the foot it stands on
+  for (const z of [-2.5, 2.5]) bolt(ring, 0, .5, z, "y", .22);
+  const lamp = new THREE.SpotLight(0xfff1d6, 130, 34, 1.05, .9, 2); lamp.position.set(-D, AXIS, 0); lamp.target.position.set(-9, AXIS, 0); ring.add(lamp, lamp.target);
+}
+
+// ---------- camera: Canon EOS R6 Mark II with the RF 35 mm f/1.8 Macro, in a SmallRig cage, standing on its grip side ----------
+// The sizes are Canon's: body 138.4 x 98.4 x 88.4 mm, lens 74.4 mm across and 62.8 mm long. Every piece is built in the camera's
+// own frame (x toward the grip, y toward its top, z toward its back, starting where the lens axis meets the mount) and then turned
+// the way the bench photos show it: lens toward the channels, grip down, top toward the panel, cage base plate facing the HINGES SIDE.
+const FX = 9.2, TZ = 2.55;                          // where the lens mount is along the plate; where the electronics panel stands across it
+const lensCam = new THREE.PerspectiveCamera(32, 1.5, 1, 70), lensView = new THREE.WebGLRenderTarget(480, 320);
+let lensScreen = null;
+const cam = part("camera", "Camera", "Films the channels at a high frame rate to capture how the clots change. Its flip-out screen shows them live.", [FX, AXIS, LENSZ], [5, 1, 12]);
+{
+  const TURN = new THREE.Matrix4().set(0, 0, 1, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1);
+  const K = (geo, x = 0, y = 0, z = 0) => geo.translate(x, y, z).applyMatrix4(TURN);
+  const lathe = (pts, seg = 72) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg).rotateX(-Math.PI / 2);   // radius, then distance forward from the mount
+  const ring3 = (geo, f) => geo.translate(0, f, 0).rotateX(-Math.PI / 2);
+  function ribbed(r, len, n, deep) {                // a ring with fine ribs along the axis, like a focus ring
+    const g = new THREE.CylinderGeometry(r, r, len, n * 2, 1, true), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if (Math.round(Math.atan2(p.getX(i), p.getZ(i)) / (Math.PI / n)) & 1) { p.setX(i, p.getX(i) * (1 - deep / r)); p.setZ(i, p.getZ(i) * (1 - deep / r)); }
+    g.computeVertexNormals(); return g;
+  }
+  function knurled(r, len, n, rows, deep) {          // a ring cut with a diamond pattern
+    const g = new THREE.CylinderGeometry(r, r, len, n, rows, true), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) if ((Math.round(Math.atan2(p.getX(i), p.getZ(i)) / (2 * Math.PI / n)) + Math.round((p.getY(i) / len + .5) * rows)) & 1) { p.setX(i, p.getX(i) * (1 - deep / r)); p.setZ(i, p.getZ(i) * (1 - deep / r)); }
+    g.computeVertexNormals(); return g;
+  }
+  const flat = (tex, o = {}) => { const m = mat(cam, 0xffffff, { map: tex, transparent: true, roughness: .6, ...o }); m.userData.flat = true; return m; };
+  const body = mat(cam, 0x242527, { roughness: .46 }), rubber = mat(cam, 0x1a1b1c, { roughness: .82 }), satin = mat(cam, 0x1f2022, { roughness: .32 });
+  const dial = mat(cam, 0x2b2c2f, { roughness: .55 }), silver = mat(cam, 0xc4c7cb, STEEL), alu = mat(cam, 0x303134, { roughness: .4, metalness: .55 });
+
+  // the body
+  add(cam, K(rbox(13.84, 8.3, 4.6, .42), 1.83, -.41, 2.9), body);                     // 138.4 mm wide; the lens axis is 50.9 mm from its left side and 45.6 mm above its base
+  add(cam, K(rbox(5, 2.7, 5.1, .7), 0, 4.05, 2.95), body);                            // the viewfinder hump
+  add(cam, K(rbox(3.95, 7.9, 4, 1.15), 6.78, -.61, 0), rubber);                       // the grip, which reaches 2 cm ahead of the mount
+  add(cam, K(rbox(2.6, 2.6, .5, .2), 7.3, 1.6, 5.2), rubber);                         // thumb rest
+  add(cam, K(cylZ(3.42, .64), 0, 0, .3), silver);                                     // the mount's silver ring
+  add(cam, K(cylZ(.42, .3), -4.1, -1, .62), body);                                    // lens release
+  for (const [r, h, x, z] of [[1.05, .8, 3.7, 3.3], [.82, .55, 6.7, 4], [.6, .4, 5.3, 4.3], [.9, .4, -3.7, 3]]) add(cam, K(cylY(r, h), x, 3.74 + h / 2, z), dial);   // mode dial, rear dial, power switch, photo and video switch
+  add(cam, K(cylY(.72, .5), 6.6, 3.55, -.3), dial); add(cam, K(cylY(.55, .3), 6.9, 3.47, -1.3), satin);   // main dial and shutter button, on top of the grip
+  add(cam, K(box(2, .22, 2.1), 0, 5.5, 3.1), silver);                                 // hot shoe
+  add(cam, K(rbox(3.9, 2.9, 1.5, .55), 0, 3.85, 6), rubber);                          // eyecup
+  add(cam, K(box(2.2, 1.5, .06), 0, 3.85, 6.76), mat(cam, 0x06080b, { kind: "coat", roughness: .08 }));
+  add(cam, K(cylZ(1.25, .24), 6.1, -1.55, 5.26), dial); add(cam, K(cylZ(.5, .34), 6.1, -1.55, 5.3), satin);   // quick control dial and SET
+  add(cam, K(cylZ(.36, .4), 4.5, 1.15, 5.3), rubber); add(cam, K(cylZ(.42, .3), 5.2, 2.8, 5.3), satin);       // joystick, AF-ON
+  const rear = paintTex(1384, 830, (x, w, h) => {   // the back, with the screen swung out of its recess
+    const P = (cx, cy) => [(cx + 5.09) * 100, (3.74 - cy) * 100];
+    x.fillStyle = "#0a0b0c"; x.strokeStyle = "#2b2d30"; x.lineWidth = 5; x.beginPath(); x.roundRect(...P(-4.8, 1.65), 775, 550, 26); x.fill(); x.stroke();
+    x.fillStyle = "#131416"; x.beginPath(); x.roundRect(...P(-4.72, -.1), 46, 230, 10); x.fill();
+    x.font = "600 19px Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    for (const [cx, cy, t] of [[-3.9, 2.55, "MENU"], [6.5, 2.85, ""], [7.75, 2.85, ""], [4.4, -.2, "Q"], [4.4, -3.3, "INFO"], [6.1, -3.55, ""], [7.75, -3.3, "RATE"]]) {
+      const [px, py] = P(cx, cy); x.fillStyle = "#1c1d20"; x.strokeStyle = "#34363a"; x.lineWidth = 3; x.beginPath(); x.arc(px, py, 33, 0, 7); x.fill(); x.stroke();
+      if (t) { x.fillStyle = "#d9dbde"; x.fillText(t, px, py - 50); }
+    }
+  });
+  add(cam, K(new THREE.PlaneGeometry(13.84, 8.3), 1.83, -.41, 5.212), flat(rear, { roughness: .55 }));
+  const logo = paintTex(512, 128, (x, w, h) => { x.font = "700 104px Georgia, 'Times New Roman', serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#e9eaec"; x.fillText("Canon", w / 2, h / 2 + 6); });
+  add(cam, K(new THREE.PlaneGeometry(2.7, .675).rotateY(Math.PI), 0, 4.3, .388), flat(logo));
+  const door = paintTex(360, 420, (x, w, h) => { x.strokeStyle = "#303236"; x.lineWidth = 5; x.beginPath(); x.roundRect(14, 14, w - 28, h - 28, 30); x.stroke(); x.fillStyle = "#25272a"; x.beginPath(); x.roundRect(w / 2 - 60, h - 110, 120, 44, 12); x.fill(); });
+  add(cam, K(new THREE.PlaneGeometry(3.6, 4.2).rotateX(Math.PI / 2), 6.8, -4.572, 2.9), flat(door));   // battery door, past the end of the cage's base plate
+
+  // the lens, from the mount forward
+  const R = 3.72;
+  add(cam, K(lathe([[3, 0], [3.3, .02], [3.3, .3]])), silver);
+  add(cam, K(lathe([[3.3, .3], [3.36, .34], [3.62, 1.2], [R, 1.36], [R, 2.5], [3.6, 2.56], [3.6, 2.64]])), satin);   // rear barrel, with the switches on its left side
+  add(cam, K(ring3(ribbed(R, 1.84, 100, .05), 3.56)), rubber);                         // focus ring, finely ribbed
+  add(cam, K(lathe([[3.6, 4.48], [3.6, 4.54]])), satin);
+  add(cam, K(ring3(knurled(R, .76, 112, 6, .055), 4.92)), rubber);                     // control ring, diamond cut
+  add(cam, K(lathe([[3.6, 5.3], [3.69, 5.3], [3.69, 5.36], [3.6, 5.36]])), silver);    // the thin silver line
+  const name = paintTex(4096, 76, (x, w, h) => { x.fillStyle = "#141516"; x.fillRect(0, 0, w, h); x.font = "600 44px Helvetica, Arial, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#e6e7e9"; for (const cx of [0, w]) x.fillText("CANON LENS RF35mm F1.8 MACRO IS STM", cx, h / 2 + 2); });
+  add(cam, K(lathe([[3.66, 5.36], [3.66, 5.84]])), mat(cam, 0xffffff, { map: name, roughness: .36 }));
+  add(cam, K(lathe([[3.66, 5.84], [3.6, 5.9], [3.4, 5.96], [3.34, 6.22], [3.26, 6.28], [2.76, 6.28], [2.7, 6.22], [2.66, 5.72], [2.3, 5.6], [1.8, 5.52], [1.8, 5.4]])), satin);   // front lip, filter thread and the cone down to the glass
+  add(cam, K(lathe([[1.8, 5.42], [1.5, 5.5], [.9, 5.58], [0, 5.61]])), mat(cam, 0x120a0e, { kind: "coat", roughness: .04, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [240, 420] }));   // front element, with its coating
+  add(cam, K(rbox(.24, 3, .8, .08), -3.66, .2, -1.9), satin);                          // the AF/MF and stabiliser switches
+  for (const y of [.95, -.55]) add(cam, K(box(.14, .5, .34), -3.8, y, -1.9), dial);
+  for (const y of [1.45, -.05]) add(cam, K(box(.02, .06, .5), -3.785, y, -1.9), mat(cam, 0xe6e7e9, { roughness: .5 }));
+
+  // the cage
+  // Base plate. On the real cage it is mostly bare machined aluminium with black pockets, a slotted tripod screw, a hex screw and a product label.
+  const BH = [[0, 2.6, .5], [-2.9, 2.2, .38], [-.95, 1.55, .27], [.95, 1.55, .27], [-.95, 3.65, .27], [.95, 3.65, .27], [-1.55, 2.6, .27], [1.55, 2.6, .27], [-4.95, 1.5, .27], [-4.95, 3.6, .27], [-3.9, 3.7, .27], [3.2, 1.45, .27], [4.25, 3.5, .27], [3.2, 3.7, .27]], BS = [[-4.3, -3.6, 2.9, .3], [2.5, 4, 2.55, .3]];
+  const BX0 = -5.7, BX1 = 5, BZ0 = .6, BZ1 = 4.5, bare = mat(cam, 0x8f9296, { roughness: .42, metalness: .85 });
+  add(cam, K(slab(BX0, BZ0, BX1, BZ1, .4, .94, BH, BS).rotateX(Math.PI / 2), 0, -4.56, 0), bare);
+  add(cam, K(slab(BX1 - .3, BZ0, 8.72, BZ0 + .75, .3, .6).rotateX(Math.PI / 2), 0, -4.56, 0), bare);   // its rim carries on round the battery door
+  add(cam, K(slab(8.05, BZ0, 8.72, 4.3, .3, .6).rotateX(Math.PI / 2), 0, -4.56, 0), bare);
+  add(cam, K(cylY(.46, .5), 0, -5.2, 2.6), silver); add(cam, K(box(.7, .04, .12), 0, -5.46, 2.6), mat(cam, 0x0b0c0d, { roughness: .7 }));   // tripod screw, slotted
+  add(cam, K(cylY(.34, .4), -2.9, -5.22, 2.2), silver); add(cam, K(new THREE.CylinderGeometry(.17, .17, .03, 6), -2.9, -5.43, 2.2), mat(cam, 0x0b0c0d, { roughness: .7 }));
+  const worn = paintTex(1070, 390, (x, w, h) => {   // the plate's face: machined metal, black anodised pockets, the label
+    const r = rng(7), U = cx => (cx - BX0) * 100, Vv = cz => (BZ1 - cz) * 100;
+    x.fillStyle = "#a4a7ab"; x.beginPath(); x.roundRect(0, 0, w, h, 40); x.fill();
+    for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(${r() < .5 ? "255,255,255" : "40,42,46"},${r() * .1})`; x.fillRect(r() * w, r() * h, 2 + r() * 40, 1.5); }
+    x.fillStyle = "#1b1c1e"; for (const [ax, az, bx, bz] of [[-5.3, 1.9, -3.4, 4.15], [-2.3, .95, 2.3, 1.2], [-2.3, 4, 2.3, 4.2], [2.2, 1.9, 4.6, 3.1], [-3.3, 3.1, -2, 4.15]]) { x.beginPath(); x.roundRect(U(ax), Vv(bz), (bx - ax) * 100, (bz - az) * 100, 14); x.fill(); }
+    x.fillStyle = "#e9e9e6"; x.fillRect(U(2.35), Vv(1.72), 150, 62); x.fillStyle = "#333"; for (let i = 0; i < 5; i++) x.fillRect(U(2.35) + 8, Vv(1.72) + 8 + i * 10, 60 + r() * 70, 4);
+    x.strokeStyle = "rgba(60,62,66,.5)"; x.lineWidth = 1.5; for (let i = 0; i < 30; i++) { const px = r() * w, py = r() * h, a = r() * 6.3, L = 20 + r() * 90; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke(); }
+    x.font = "600 26px Helvetica, Arial, sans-serif"; x.fillStyle = "rgba(190,193,198,.9)"; x.fillText("SmallRig", U(-5.1), Vv(2.25));
+    x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000";
+    for (const [cx, cz, hr] of BH) { x.beginPath(); x.arc(U(cx), Vv(cz), hr * 100 + 7, 0, 7); x.fill(); }
+    for (const [ax, bx, cz, hr] of BS) { x.beginPath(); x.roundRect(U(ax) - hr * 100 - 7, Vv(cz) - hr * 100 - 7, (bx - ax) * 100 + hr * 200 + 14, hr * 200 + 14, hr * 100 + 7); x.fill(); }
+  });
+  add(cam, K(new THREE.PlaneGeometry(BX1 - BX0, BZ1 - BZ0).rotateX(Math.PI / 2), (BX0 + BX1) / 2, -5.512, (BZ0 + BZ1) / 2), flat(worn, { roughness: .4, metalness: .7 }));
+  const SIDE = new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // a slab drawn in (up, back), made thick toward the grip
+  add(cam, K(slab(-5.5, .9, 5.95, 3.5, .45, .8, [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(y => [y, 2.2, .3])).applyMatrix4(SIDE), -5.95, 0, 0), alu);   // the bar up the camera's left side, with its row of threaded holes
+  add(cam, K(cylX(.48, .4), -6.15, -4.9, 2.2), dial);                                  // its lock knob
+  add(cam, K(slab(-5.95, -4.9, 4.6, -.9, .35, .55, [[-4.6, -2.9, .3], [-3.4, -2.9, .3], [2, -1.7, .3], [3.2, -1.7, .3], [3.9, -3.9, .3]]).rotateX(-Math.PI / 2), 0, 5.42, 0), alu);   // top plate
+  add(cam, K(box(2.2, .5, 1.9), 2.6, 6.2, 2.9), alu);                                  // cold shoe
+  add(cam, K(new THREE.TubeGeometry(curve([[4.5, 5.7, 1.5], [6.4, 5.5, 1.4], [8, 4.6, 1.3], [8.5, 3.5, 1.2]]), 20, .22, 8, false)), alu);   // the loop round the top of the grip
+  // the mounting plate it stands on (from the TEDP parts list; how it was clamped in flight is not known)
+  const holes = []; for (let i = 0; i < 5; i++) for (let k = 0; k < 6; k++) holes.push([-1.6 + i * 2, -5 + k * 2, .33]);
+  add(cam, slab(-2.6, -6, 7.4, 6, .3, 1, holes).rotateX(-Math.PI / 2), alu, 0, -AXIS, 0);
+
+  // the flip-out screen: swung out and lying flat, facing up. It shows what the lens sees, drawn live from the lens's own position.
+  add(cam, K(rbox(.75, 5.7, 8, .2), -4.6, -1.1, 9.6), body); add(cam, K(box(.9, 2.6, .9), -4.7, -1.1, 5.4), body);
+  const screenMat = mat(cam, 0x05070a, { roughness: .5, emissive: 0xffffff, emissiveMap: lensView.texture, emissiveIntensity: .95 }); screenMat.userData.glow = true;
+  lensScreen = add(cam, new THREE.PlaneGeometry(6.6, 4.4).rotateX(-Math.PI / 2), screenMat, 9.6, 4.985, 1.1); lensScreen.userData.live = true;
+  lensCam.position.set(-6, 0, 0); lensCam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, -1, 0), V(0, 0, -1), V(1, 0, 0))); cam.add(lensCam);   // the frame's long side runs up the stack of channels
+}
+
+// ---------- the upright panel beside the lens, and what is mounted on it ----------
+// Measured: 12.9 wide and 31.5 tall, its hinge-side face 3.5 cm across the plate. The lens runs alongside that face, about an inch clear.
+const tower = part("tower", "Electronics panel", "The upright board that carries the power bus, the accelerometers and the Raspberry Pi.", [2.65, 0, TZ], [0, 14, 3]);
+{
+  add(tower, box(12.9, 31.5, T), mat(tower, WHITE), 0, 15.75, 0);
+  for (const [x, y] of [[-5.7, 30.4], [5.8, 21.6], [-5.8, 20.2], [5.8, 5.4]]) bolt(tower, x, y, face, "z", .2);
+  // the white clip on the panel's motor-end edge: the jumper wires pass through it on their way round to the Raspberry Pi (bench photo D)
+  const clip = mat(tower, 0xf4f4f0, { roughness: .45 }), P2 = (x, y) => new THREE.Vector2(x, y);
+  add(tower, new THREE.LatheGeometry([P2(.44, -.45), P2(.54, -.45), P2(.54, .45), P2(.44, .45), P2(.44, -.45)], 28).rotateX(Math.PI / 2), clip, 6.95, 24.2, 0);
+  add(tower, box(.1, 1.3, .9), clip, 6.5, 25.05, 0); bolt(tower, 6.56, 25.3, 0, "x", .2);
+}
+const bus = part("bus", "Power bus", "Two strips of terminals that split the power out to every component.", [2.65, 0, TZ], [0, 12, 10]);
+{
+  const dark = mat(bus, 0x1d1f22), screw = mat(bus, 0xc9ccd0, STEEL), blue = mat(bus, 0x2f7fd6, { roughness: .4 });
+  for (const [xc, side] of [[-3.25, -1], [2.95, 1]]) {
+    add(bus, box(3.6, 13.2, 1.4), dark, xc, 13, face + .7);
+    for (let k = 0; k < 12; k++) { const y = 7.1 + k * 1.07; add(bus, box(2.9, .62, .22), screw, xc, y, face + 1.42); for (const dx of [-.78, .78]) { add(bus, cylZ(.26, .26), screw, xc + dx, y, face + 1.58); add(bus, box(.4, .07, .04), dark, xc + dx, y, face + 1.72); } if (k > 1) { add(bus, box(1.3, .6, .8), blue, xc + side * 2.4, y, face + 1.3); add(bus, box(.5, .36, .1), screw, xc + side * 1.55, y, face + 1.5); } }
+    for (let k = 0; k <= 12; k++) add(bus, box(3.6, .2, .5), dark, xc, 6.565 + k * 1.07, face + 1.62);   // the barrier between one terminal and the next
+    add(bus, box(.3, 13.2, .5), dark, xc, 13, face + 1.62);
+  }
+  const red = mat(bus, 0xd4222c, { roughness: .45 });                               // the red jumper comb down the left strip: a spine along its edge and a tooth under each screw
+  add(bus, box(.5, 12.3, .55), red, -1.72, 13.02, face + 1.72);
+  for (let k = 0; k < 12; k++) add(bus, box(.85, .52, .12), red, -2.3, 7.1 + k * 1.07, face + 1.58);
+}
+const accel = part("accel", "Accelerometers", "Measure the g-force on the whole platform through each parabola.", [2.65, 0, TZ], [7, 20, 9]);
+{                                                   // each is a small blue GY-521 board (21 x 16 mm) on a black standoff, with an 8-pin header and jumper wires
+  const board = paintTex(336, 256, (x, w, h) => {
+    x.fillStyle = "#2440a8"; x.fillRect(0, 0, w, h); x.fillStyle = "#101214"; x.fillRect(w / 2 - 34, h / 2 - 30, 68, 68);
+    x.fillStyle = "#e08a2e"; x.fillRect(w / 2 + 62, h / 2 - 54, 50, 26); x.fillRect(w / 2 + 62, h / 2 + 30, 50, 26); x.fillStyle = "#17191c"; x.fillRect(w / 2 - 30, 26, 44, 30);
+    x.fillStyle = "#d9c27a"; for (const cy of [46, h - 46]) { x.beginPath(); x.arc(w - 36, cy, 24, 0, 7); x.fill(); } x.fillStyle = "#0e1c4a"; for (const cy of [46, h - 46]) { x.beginPath(); x.arc(w - 36, cy, 12, 0, 7); x.fill(); }
+    x.fillStyle = "rgba(255,255,255,.9)"; x.font = "700 22px Helvetica, Arial, sans-serif"; x.fillText("GY-521", w / 2 - 40, h - 26); x.font = "600 13px Helvetica, Arial, sans-serif"; ["VCC", "GND", "SCL", "SDA", "XDA", "XCL", "AD0", "INT"].forEach((t, i) => x.fillText(t, 50, 30 + i * 28.5));
+  });
+  const blue = mat(accel, 0x2440a8, { roughness: .45 }), dark = mat(accel, BLACK, { roughness: .6 }), pin = mat(accel, 0xc9ccd0, { roughness: .3, metalness: .7 });
+  [[5.25, 29.8], [4.65, 24.2]].forEach(([x, y], n) => {
+    const Z = face + .9;
+    add(accel, box(1.1, 1.1, .9), dark, x + .2, y, face + .45);                        // the standoff
+    add(accel, box(2.1, 1.6, .16), blue, x, y, Z + .08); decal(accel, board, 2.1, 1.6, "z", x, y, Z + .165, { kind: "coat", roughness: .45, transparent: false });
+    add(accel, box(.4, .4, .1), dark, x, y, Z + .2);
+    add(accel, box(.26, 2.03, .25), dark, x - .88, y, Z + .28);                        // the header along one end, and its pins
+    for (let i = 0; i < 8; i++) add(accel, new THREE.BoxGeometry(.064, .064, 1.1), pin, x - .88, y + (i - 3.5) * .254, Z + .55);
+    add(accel, box(.28, 1.04, 1.3), dark, x - .88, y + .5, Z + 1.3);                   // the plug on four of them
+    [0xe0822e, 0xe6c229, 0x7a4a2a, 0xc8202a].forEach((c, i) => {                         // its four wires loop out, pass through the clip on the panel's edge and go round to the Raspberry Pi's header
+      const y0 = y + .12 + i * .254, k = n * 4 + i, cx = 6.95 + (Math.floor(k / 3) - 1) * .13, cy = 24.2 + (k % 3 - 1) * .13, hy = 22 + (n ? -.45 : .67) + (i - 1.5) * .254;
+      const loop = n ? [[x - .88, y0, Z + 1.95], [x - 1.5 - i * .1, y0 - .9, Z + 3 + i * .1], [x - .8, y0 - 2.6, Z + 2.7], [x + .9, y0 - 2.8, Z + 1.7], [6.4, 23.3, face + .9]]
+                     : [[x - .88, y0, Z + 1.95], [x - 1.3 - i * .12, y0 - .5, Z + 2.9 + i * .1], [x - 1.1, y0 - 2.6, Z + 2.5], [x + .65, y0 - 4.2, Z + 1.2], [6.5, 24.9, face + .6]];
+      add(accel, new THREE.TubeGeometry(curve([...loop, [cx, cy, 0], [6.75, cy + .1, -face - .9], [4.3, 24.05 + k * .03, -face - 2.3], [1.4, 23.9 + k * .02, -face - 3.1], [.3, hy + .7, -face - 3.7], [.027, hy, -face - 3.3], [.027, hy, -face - 2.8]]), 110, .055, 6, false), mat(accel, c, { roughness: .5 }));
+    });
+  });
+}
+// The Raspberry Pi 5 with its active cooler. The top-down flight photos show it on the pump-side face of the panel, standing on end
+// with the USB and network sockets facing up. It is built flat (u along the board toward the USB end, v toward the GPIO header,
+// w up off the board) and then stood up against the panel.
+const pi = part("pi", "Raspberry Pi", "A Raspberry Pi 5 with its cooling fan, on the back of the panel. It runs the pumps and valves and logs the sensor data.", [2.65, 0, TZ], [0, 16, -7]);
+{
+  const UP = new THREE.Matrix4().set(0, 1, 0, 0, 1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1), B = [-2.55, 22, -face - 1];   // where the middle of the board's underside is on the panel
+  const put = (geo, m, u = 0, v = 0, w = 0) => add(pi, geo.translate(u, v, w).applyMatrix4(UP), m, ...B);
+  const flat = (tex, o = {}) => { const m = mat(pi, 0xffffff, { map: tex, transparent: true, roughness: .55, ...o }); m.userData.flat = true; return m; };
+  const metal = mat(pi, 0xcfd2d6, { roughness: .34, metalness: .6 }), black = mat(pi, 0x141516, { roughness: .6 }), gold = mat(pi, 0xd8b65a, { roughness: .3, metalness: .8 }), alu = mat(pi, 0xdfe2e5, { roughness: .42, metalness: .45 });
+  const HOLES = [[-3.9, 2.45], [-3.9, -2.45], [1.9, 2.45], [1.9, -2.45]];
+  put(slab(-4.25, -2.8, 4.25, 2.8, .3, .16, HOLES.map(([u, v]) => [u, v, .14])), mat(pi, 0x1c6b3a, { roughness: .5 }));   // the board: 85 x 56 mm
+  const face5 = paintTex(1700, 1120, (x, w, h) => {  // its printed face: traces, pads, small parts and the white lettering
+    const r = rng(5), U = u => (u + 4.25) * 200, Vv = v => (2.8 - v) * 200;
+    x.fillStyle = "#1d7a41"; x.beginPath(); x.roundRect(0, 0, w, h, 60); x.fill();
+    x.strokeStyle = "rgba(160,230,180,.16)"; x.lineWidth = 3;
+    for (let i = 0; i < 90; i++) { let px = r() * w, py = r() * h; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 4; k++) { if (r() < .5) px += (r() - .5) * 360; else py += (r() - .5) * 300; x.lineTo(px, py); } x.stroke(); }
+    for (let i = 0; i < 150; i++) { const cw = 10 + r() * 22, ch = 8 + r() * 14, px = 30 + r() * (w - 60), py = 30 + r() * (h - 60); x.fillStyle = "#c9ccd0"; x.fillRect(px - 5, py, 5, ch); x.fillRect(px + cw, py, 5, ch); x.fillStyle = r() < .6 ? "#3a3027" : "#b7a48a"; x.fillRect(px, py, cw, ch); }
+    for (const [u, v, s] of [[-1.3, .1, 300], [.55, .2, 190], [2.1, 1.05, 220], [-3.2, 1.3, 230]]) { x.fillStyle = "#16181a"; x.fillRect(U(u) - s / 2, Vv(v) - s / 2, s, s); }   // processor, memory, the I/O chip, the radio's can
+    x.fillStyle = "#c6c9cd"; x.fillRect(U(-3.2) - 105, Vv(1.3) - 105, 210, 210);
+    x.fillStyle = "#e9c46a"; for (const [u, v] of HOLES) { x.beginPath(); x.arc(U(u), Vv(v), 62, 0, 7); x.fill(); }
+    x.fillStyle = "rgba(255,255,255,.92)"; x.font = "700 40px Helvetica, Arial, sans-serif"; x.fillText("Raspberry Pi 5", U(-.4), Vv(-1.25)); x.font = "500 22px Helvetica, Arial, sans-serif"; x.fillText("© Raspberry Pi 2023", U(-.4), Vv(-1.5));
+    x.globalCompositeOperation = "destination-out"; for (const [u, v] of HOLES) { x.beginPath(); x.arc(U(u), Vv(v), 30, 0, 7); x.fill(); }
+  });
+  put(new THREE.PlaneGeometry(8.5, 5.6), flat(face5, { kind: "coat" }), 0, 0, .165);
+  for (const [u, v] of HOLES) { put(cylZ(.27, 1), black, u, v, -.5); put(cylZ(.25, .14), metal, u, v, .23); }   // standoffs to the panel, and their screws
+  // the 40-pin header along one long edge
+  put(box(5.08, .5, .25), black, -1.01, 2.45, .285);
+  for (let i = 0; i < 20; i++) for (const dv of [-.127, .127]) put(new THREE.BoxGeometry(.064, .064, .6), gold, -1.01 + (i - 9.5) * .254, 2.45 + dv, .71);
+  put(box(2.54, .25, 1.4), black, -2.28, 2.323, 1.1);                                 // the plug of the ten jumper wires that go to the relay board
+  for (const [u, v, n] of [[-.45, 2.577, 4], [.67, 2.577, 4], [1.28, 2.323, 2], [-.01, 2.323, 8], [-2.915, 2.577, 5], [-1.645, 2.577, 5]]) put(box(n * .254, .25, 1.4), black, u, v, 1.1);   // the plugs of the two accelerometers, of the pair from the power bus, and of the pressure sensors' ribbon
+  const white = mat(pi, 0xf4f4f0, { roughness: .4 });                                 // the white USB-C plug of its power lead
+  put(rbox(.86, 1.15, .3, .1), white, -3.13, -3.4, .32); put(cylY(.2, .8), white, -3.13, -4.3, .32);
+  // sockets at the end: two USB pairs and Ethernet
+  const usb = blue => paintTex(132, 156, (x, w, h) => { x.fillStyle = "#c6c9cd"; x.fillRect(0, 0, w, h); for (const y of [16, 88]) { x.fillStyle = "#0c0d0e"; x.fillRect(12, y, w - 24, 52); x.fillStyle = blue ? "#1f62c9" : "#2a2b2d"; x.fillRect(18, y + 26, w - 36, 16); } });
+  const lan = paintTex(160, 135, (x, w, h) => { x.fillStyle = "#c6c9cd"; x.fillRect(0, 0, w, h); x.fillStyle = "#0c0d0e"; x.fillRect(14, 22, w - 28, h - 40); x.fillRect(52, 8, w - 104, 20); x.fillStyle = "#d8b65a"; for (let i = 0; i < 8; i++) x.fillRect(34 + i * 12, h - 34, 6, 14); });
+  for (const [v, blue] of [[1.9, false], [.11, true]]) { put(box(1.75, 1.32, 1.56), metal, 3.625, v, .94); put(new THREE.PlaneGeometry(1.56, 1.32).rotateY(Math.PI / 2), flat(usb(blue), { roughness: .35 }), 4.505, v, .94); }
+  put(box(2.1, 1.6, 1.35), metal, 3.45, -1.78, .835); put(new THREE.PlaneGeometry(1.35, 1.6).rotateY(Math.PI / 2), flat(lan, { roughness: .35 }), 4.505, -1.78, .835);
+  // power and the two micro-HDMI sockets along the other long edge, then the two ribbon sockets and the fan plug
+  put(box(.9, .75, .32), metal, -3.13, -2.5, .32); for (const u of [-1.67, -.33]) put(box(.65, .75, .3), metal, u, -2.5, .31);
+  for (const u of [.85, 1.55]) { put(box(.28, 1.25, .5), mat(pi, 0xd9cfb8, { roughness: .5 }), u, -1.95, .41); put(box(.12, 1.25, .56), black, u + .2, -1.95, .44); }
+  put(box(.45, .75, .4), mat(pi, 0xf1f0ea, { roughness: .5 }), 2.05, 2.35, .36);
+  put(new THREE.BoxGeometry(.1, .16, .05), mat(pi, 0x35d36b, { emissive: 0x35d36b, emissiveIntensity: 1.6 }), -4.05, -1.3, .19);   // the status light
+  // the active cooler: an aluminium heat sink with fins at one end and a small fan let into it, held by two white spring pins
+  put(slab(-3.55, -1.85, 1.75, 1.85, .25, .5, [[.2, 0, 1.42]]), alu, 0, 0, .36);
+  for (let i = 0; i < 9; i++) put(box(1.55, .11, .42), alu, -2.65, -1.44 + i * .36, 1.07);
+  put(slab(-1.5, -1.6, 1.75, 1.6, .25, .34, [[.2, 0, 1.42]]), alu, 0, 0, .86);
+  put(cylZ(1.38, .12), black, .2, 0, .5); put(cylZ(.52, .5), black, .2, 0, .75);
+  const fan = paintTex(256, 256, (x, w) => { x.translate(w / 2, w / 2); x.fillStyle = "#0e0f10"; x.beginPath(); x.arc(0, 0, 126, 0, 7); x.fill(); x.fillStyle = "#2a2c2f"; for (let i = 0; i < 17; i++) { x.rotate(Math.PI * 2 / 17); x.beginPath(); x.moveTo(42, -6); x.quadraticCurveTo(90, -26, 120, 4); x.lineTo(116, 16); x.quadraticCurveTo(88, -8, 44, 8); x.fill(); } x.fillStyle = "#17181a"; x.beginPath(); x.arc(0, 0, 48, 0, 7); x.fill(); x.fillStyle = "#d9dbde"; x.beginPath(); x.arc(0, 0, 30, 0, 7); x.fill(); });
+  put(new THREE.PlaneGeometry(2.76, 2.76), flat(fan, { roughness: .5 }), .2, 0, 1.005);
+  for (const [u, v] of [[-3.2, 1.5], [1.4, -1.5]]) put(cylZ(.22, .5), mat(pi, 0xf4f4f0, { roughness: .4 }), u, v, 1.1);
+}
+
+// ---------- the relay board beside the Raspberry Pi ----------
+// An 8-channel 5 V relay module (138 x 56 mm). The design document names it as what switches the pinch valves, and the bench photo
+// from the motor end shows a blue board edge-on on this face of the panel, by its motor-end edge. Built flat like the Pi
+// (u along the board, v toward the panel's edge, w up off the board), then stood up against the panel.
+const relay = part("relay", "Relay board", "Eight relays beside the Raspberry Pi. The Pi switches them to open and close the pinch valves.", [2.65, 0, TZ], [7, 11, -9]);
+const RB = [3.45, 16.2, -face - .6], relayU = k => (k - 3.5) * 1.63, RHU = 3.2;   // the middle of the board's underside, where each relay sits along it, and where its input pins are
+{
+  const UP = new THREE.Matrix4().set(0, 1, 0, 0, 1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1);
+  const put = (geo, m, u = 0, v = 0, w = 0) => add(relay, geo.translate(u, v, w).applyMatrix4(UP), m, ...RB);
+  const flat = (tex, o = {}) => { const m = mat(relay, 0xffffff, { map: tex, roughness: .5, ...o }); m.userData.flat = true; return m; };
+  const black = mat(relay, 0x141516, { roughness: .6 }), metal = mat(relay, 0xcfd2d6, { roughness: .34, metalness: .6 }), gold = mat(relay, 0xd8b65a, { roughness: .3, metalness: .8 });
+  const HOLES = [[-6.5, 2.4], [-6.5, -2.4], [6.5, 2.4], [6.5, -2.4]];
+  put(slab(-6.9, -2.8, 6.9, 2.8, .25, .16, HOLES.map(([u, v]) => [u, v, .15])), mat(relay, 0x1d3f9b, { roughness: .5 }));
+  const top = paintTex(1380, 560, (x, w, h) => {     // its printed face: traces, the outline of each relay, and the small parts that drive it
+    const r = rng(8), U = u => (u + 6.9) * 100, Vv = v => (2.8 - v) * 100;
+    x.fillStyle = "#1f46a8"; x.fillRect(0, 0, w, h);
+    x.strokeStyle = "rgba(190,210,255,.17)"; x.lineWidth = 3;
+    for (let i = 0; i < 46; i++) { let px = r() * w, py = Vv(-.2) + r() * 250; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 3; k++) { if (r() < .5) px += (r() - .5) * 260; else py += (r() - .5) * 160; x.lineTo(px, py); } x.stroke(); }
+    for (let k = 0; k < 8; k++) {
+      const u = relayU(k);
+      x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 3; x.strokeRect(U(u - .79), Vv(1.9), 158, 196);
+      x.fillStyle = "rgba(255,255,255,.92)"; x.font = "700 22px Helvetica, Arial, sans-serif"; x.fillText("K" + (k + 1), U(u - .72), Vv(-.36));
+      x.fillStyle = "#c9ccd0"; for (const d of [0, 15, 30, 45]) { x.fillRect(U(u + .02) + d, Vv(-.92), 8, 10); x.fillRect(U(u + .02) + d, Vv(-1.46), 8, 10); }
+      x.fillStyle = "#101214"; x.fillRect(U(u), Vv(-.98), 58, 46);                                          // the optocoupler
+      x.fillStyle = "#16181a"; x.fillRect(U(u - .2), Vv(-.42), 34, 24); x.fillStyle = "#d8d2c4"; x.fillRect(U(u + .3), Vv(-.44), 36, 16); x.fillRect(U(u - .68), Vv(-.8), 16, 34);
+      x.fillStyle = "#c9ccd0"; x.fillRect(U(u - .62), Vv(-1.22), 34, 22);                                     // the pads under its light
+      for (const d of [-.5, 0, .5]) { x.fillStyle = "#c9ccd0"; x.beginPath(); x.arc(U(u + d), Vv(1.55), 9, 0, 7); x.fill(); }
+    }
+    x.fillStyle = "rgba(255,255,255,.92)"; x.font = "700 30px Helvetica, Arial, sans-serif"; x.fillText("8 Relay Module", U(-6.2), Vv(-2.3));
+    x.font = "600 13px Helvetica, Arial, sans-serif"; ["GND", "IN1", "IN2", "IN3", "IN4", "IN5", "IN6", "IN7", "IN8", "VCC"].forEach((t, i) => { x.save(); x.translate(U(RHU + (i - 4.5) * .254) + 5, Vv(-2.2)); x.rotate(-Math.PI / 2); x.fillText(t, 0, 0); x.restore(); });
+    x.fillStyle = "#e9c46a"; for (const [u, v] of HOLES) { x.beginPath(); x.arc(U(u), Vv(v), 30, 0, 7); x.fill(); }
+  });
+  put(new THREE.PlaneGeometry(13.8, 5.6), flat(top, { kind: "coat" }), 0, 0, .165);
+  for (const [u, v] of HOLES) { put(cylZ(.27, .6), black, u, v, -.3); put(cylZ(.24, .12), metal, u, v, .22); }
+  const print = paintTex(190, 150, (x, w, h) => {    // the white print on top of each relay
+    x.fillStyle = "#2b67d1"; x.fillRect(0, 0, w, h); x.fillStyle = "rgba(255,255,255,.9)"; x.textAlign = "center";
+    x.font = "700 30px Helvetica, Arial, sans-serif"; x.fillText("5VDC", w / 2, 46); x.font = "600 17px Helvetica, Arial, sans-serif"; ["10A 250VAC  10A 125VAC", "10A 30VDC  10A 28VDC"].forEach((t, i) => x.fillText(t, w / 2, 82 + i * 28));
+  });
+  const blue = mat(relay, 0x2b67d1, { roughness: .32 }), term = mat(relay, 0x2f74d8, { roughness: .45 }), lit = mat(relay, 0xff3b30, { emissive: 0xff2a20, emissiveIntensity: 1.5 });
+  for (let k = 0; k < 8; k++) {
+    const u = relayU(k);
+    put(rbox(1.5, 1.9, 1.55, .08), blue, u, .9, .935); put(new THREE.PlaneGeometry(1.8, 1.42).rotateZ(Math.PI / 2), flat(print, { roughness: .32 }), u, .9, 1.716);
+    put(box(1.52, .8, 1), term, u, 2.36, .66);                                                              // its three screw terminals, where the wires go in from the panel's edge
+    for (const d of [-.5, 0, .5]) { put(cylZ(.17, .06), metal, u + d, 2.3, 1.19); put(new THREE.BoxGeometry(.3, .02, .3), black, u + d, 2.765, .52); }
+    put(new THREE.BoxGeometry(.2, .12, .08), lit, u - .45, -1.11, .2);                                      // its red light: on while the relay holds its valve shut
+  }
+  put(box(2.54, .25, .25), black, RHU, -2.5, .285);                                                         // the ten input pins, and the plug of the jumper wires from the Pi
+  for (let i = 0; i < 10; i++) put(new THREE.BoxGeometry(.064, .064, .6), gold, RHU + (i - 4.5) * .254, -2.5, .71);
+  put(box(2.54, .26, 1.4), black, RHU, -2.5, 1.1);
+  put(box(.76, .25, .25), black, RHU - 2.2, -2.5, .285); put(box(.5, .26, .6), mat(relay, 0xe6c229, { roughness: .45 }), RHU - 2.33, -2.5, .7);
+}
+
+// ---------- pinch valve plate: lower and thicker than the channel plate, in line with it after a small gap ----------
+const blocks = part("valves", "Pinch valves", "Eight pinch valves, one on each channel's tubing. Each can pinch its line shut.", [CX, 0, VZ], [-9, 2, -12]);
+{
+  add(blocks, box(TV, HV, 16), mat(blocks, WHITE), 0, HV / 2, 0);
+  add(blocks, box(1.2, 9.5, 1), mat(blocks, BLACK), .3, 4.75, 8 + GAP / 2);          // the black bracket in the gap
+  const grey = mat(blocks, 0xdedbd1, { roughness: .5 });
+  for (let i = 0; i < 8; i++) {
+    const [, y, z] = valveAt(i), dz = z - VZ;
+    add(blocks, rbox(2.28, 2.2, 2.3, .2), grey, TV / 2 + 1.14, y, dz);                 // the valve body, in SMC's pale grey
+    for (const s of [-1, 1]) add(blocks, rbox(.8, 1.25, .7, .1), grey, TV / 2 + 2.6, y, dz + s * .64);   // the two jaws of its pinch head; the tube sits in the slot between them
+    add(blocks, cylX(.2, .3), mat(blocks, 0xb9bdc3, STEEL), TV / 2 + 2.3, y, dz);      // the plunger that closes the slot
+    add(blocks, box(.04, .5, 1.3), mat(blocks, 0xc4c1b6, { roughness: .6 }), TV / 2 + 1.2, y + 1.105, dz);
+    add(blocks, box(.05, 1.6, 1.5), mat(blocks, 0x4aa6e6, { roughness: .6 }), TV / 2 + 1.6, y + 1, dz - 1.7);
+    decal(blocks, written(i + 1), 1.15, 1.15, "x", TV / 2 + 1.64, y + 1.05, dz - 1.7, { roughness: .7 });
+    for (const [a, b] of [[.84, -.88], [.84, .88], [-.84, -.88], [-.84, .88]]) bolt(blocks, TV / 2 + 2.28, y + a, dz + b, "x", .11);
+    add(blocks, rbox(1.7, 1.9, 2, .18), grey, -TV / 2 - .85, y, dz);
+    add(blocks, box(.4, .9, 1), mat(blocks, 0x2b2d30), -TV / 2 - 1.9, y, dz);
+  }
+}
+// ---------- collection bags, low on the back of the plate ----------
+const bags = part("bags", "Collection bags", "The used fluid ends up in small bags on the back of the plate, behind the channels.", [CX, 0, 0], [-14, 0, -3]);
+for (const i of [0, 1]) {
+  add(bags, box(1.1, 5.4, 3.8), mat(bags, 0xeef5f8, { kind: "glass", roughness: .16, thickness: .2 }), -face - 1.9, 4, bagZ(i));
+  add(bags, box(.7, 2, 3.2), mat(bags, i ? SALINE : DRUG, { roughness: .2 }), -face - 1.9, 2.5, bagZ(i));
+  add(bags, cylY(.35, .9), mat(bags, 0xfafafa, { roughness: .4 }), -face - 1.9, 7.1, bagZ(i));
+}
+
+// ---------- power distribution under the pump deck ----------
+const power = part("power", "Power distribution", "Power from the flight case comes in under the pumps. The pump deck lifts like a car hood to reach it.", [PUMP[0] - 2.5, 0, PUMP[2]], [4, 0, -17]);
+{
+  add(power, box(8.5, 6.4, 8), mat(power, 0x23272c, { roughness: .6 }), 1.6, 3.2, 0);
+  add(power, box(3, 2.2, 5), mat(power, 0x3a4047, { roughness: .5 }), 0, 7.5, 0);
+  add(power, box(3, 1.6, 3), mat(power, 0x3a4047, { roughness: .5 }), 3.6, 7.2, 1);
+  add(power, tube([[1.5, -.7, -15], [1.4, .5, -12.1], [1.2, .6, -10.2], [1, .8, -7.9], [1.4, 1.2, -5.6], [1.6, 2.6, -4]], .45), mat(power, 0xe0822e, { roughness: .6 }));   // comes in over the FRONT SIDE edge and ends at the block
+}
+
+// ---------- tubing: syringes -> three-way stopcocks -> pinch valves -> inlet stopcocks, and channels -> bags ----------
+const tubing = part("tubing", "Tubing", "Carries tenecteplase or saline from each syringe, through a pinch valve, to its four channels, then on to the collection bags.", [0, 0, 0], [0, 10, 2]);
+tubing.userData.fades = true;
+{
+  const beige = wallOf(tubing), clear = mat(tubing, 0xf3f8fa, { kind: "glass", thickness: .2 });
+  for (const p of [0, 1]) add(tubing, tube(supply(p), .22), clear);
+  for (let i = 0; i < 8; i++) for (const route of [feed(i), toInlet(i), exit(i)]) add(tubing, tube(route, .22), beige);
+  // the liquid, measured in centimetres from each syringe so the pulses run on from one tube into the next
+  const reach = [0, 1].map(p => { const [geo, d] = core(supply(p), .22, 0); add(tubing, geo, liquidOf(tubing, p)); return d; });
+  for (let i = 0; i < 8; i++) {
+    const p = fluidOf(i); let d = reach[p] + (twAt(i)[2] - ROWEND) + .9, geo;
+    for (const route of [feed(i), toInlet(i)]) { [geo, d] = core(route, .22, d); add(tubing, geo, liquidOf(tubing, p)); }
+    [geo, d] = core(loop(i), .24, d + .8); addWorld(cocks, geo, liquidOf(cocks, p));
+    along(chanAt[i].geometry, d, CHL); d += CHL;
+    [geo, d] = core(exit(i), .22, d); add(tubing, geo, liquidOf(tubing, p));
+  }
+}
+
+// ---------- wiring ----------
+const wiring = part("wiring", "Wiring", "Power and signal lines. The Raspberry Pi switches the relay board, and the thick red bundle runs from the relays to the pinch valves, with two small wires to each valve.", [0, 0, 0], [0, 15, 9]);
+wiring.userData.fades = true;
+{
+  const PF = TZ + face, wire = c => mat(wiring, c, { roughness: .55, transparent: true });
+  const drvX = j => PUMP[0] + 8.85 + drvPin(j), drvRow = (p, outer) => PUMP[2] + PZ[p] + (PZ[p] > 0 ? 1 : -1) * (outer ? .635 : -.635);   // a driver pin, in plate coordinates
+  // four lines from the power bus, round the end of the panel, up over the edge of the pump deck to the motor drivers' supply pins
+  [0xc8202a, 0x2e9b57, 0xe6c229, 0x2f7fd6].forEach((c, i) => {
+    const y = 8 + i * 2.2, p = i % 2, x = drvX(i < 2 ? 0 : 1), zr = drvRow(p, true);
+    const d = i < 2 ? 0 : .38, tail = p ? [[16.3 - d, 24 - d, -4.6], [16.6 - d, 25.7 + d, -9.2], [16.95 + d * .6, 26.4 + d, zr + .9]] : [[16.3 - d, 24 - d, -4.2], [16.9 + d * .6, 26.2 + d, zr + .7]];   // the supply and return of each pair kept apart
+    add(wiring, tube([[8.5, y, PF + 1.3], [9.7, y - .2, PF + .7], [10.3, y, TZ - .4], [11.2, 9.5 + i * .5, TZ - 3.6], [13, 13 + i * .4, -2.5], [15.4, 19.5, -2.5], ...tail, [x, DRV_TOP + .6, zr], [x, DRV_TOP + .05, zr]], .12), wire(c));
+  });
+  // The Raspberry Pi's side of the panel. PB is that face of the panel; piPin and relayPin turn a place on either board into plate coordinates.
+  const PB = TZ - face, thin = (pts, r, c, segs = 40) => add(wiring, new THREE.TubeGeometry(curve(pts), segs, r, 6, false), wire(c));
+  const piPin = (u, v) => [.1 + v, 22 + u, PB - 2.8], relayPin = (u, v, w) => [2.65 + RB[0] + v, RB[1] + u, PB - .6 - w];
+  // ten jumper wires from the Pi's header to the relay board's input pins: one per relay, plus 5 V and ground
+  [0x6b4423, 0xc8202a, 0xe0822e, 0xe6c229, 0x2e9b57, 0x2f7fd6, 0x7b4fb3, 0x8d9197, 0xf1f0ea, 0x1d1f22].forEach((c, i) => {
+    const a = piPin(-3.42 + i * .254, 2.323), b = relayPin(RHU + (i - 4.5) * .254, -2.5, 1.8), lift = 1.5 + (i % 3) * .25;
+    thin([a, [a[0] + .05, a[1], a[2] - lift * .7], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - .4, Math.min(a[2], b[2]) - lift], [b[0] - .05, b[1], b[2] - lift * .6], b], .06, c, 28);
+  });
+  // three green wires from the power bus, round the panel's edge to the relays' middle terminals (bench photo D shows them leaving the bus this way)
+  [[6, 2], [8, 3], [9, 4]].forEach(([row, k]) => {
+    const y = 7.1 + row * 1.07, yr = RB[1] + relayU(k);
+    thin([[8.65, y, PF + 1.3], [9.3, y, PF + .9], [9.65, y + (yr - y) * .3, TZ], [9.55, y + (yr - y) * .8, PB - .35], [9.3, yr, PB - 1.05], [8.9, yr, PB - 1.2]], .09, 0x2e9b57, 36);
+  });
+  // a red and black pair from the power bus to the Pi's header: up the panel's edge, through the clip with the accelerometers' wires, and across to the pins
+  [[11, 0xc8202a, -.127, [.13, .13]], [10, 0x1d1f22, .127, [0, .27]]].forEach(([row, c, du, o]) => {
+    const y = 7.1 + row * 1.07, h = piPin(1.28 + du, 2.323);
+    thin([[8.65, y, PF + 1.3], [9.15, y + .5, PF + 1.2], [9.3, 21.6, PF + .7], [9.5, 23.4, PF + .2], [9.6 + o[0], 24.2 + o[1], TZ], [9.4, 24.3 + o[1], PB - .9], [6.9, 24.25, PB - 2.2], [4, 24.1, PB - 3], [h[0] + .3, h[1] + .6, h[2] - .9], [h[0], h[1], h[2] - .5], h], .09, c, 90);
+  });
+  // The two pressure sensors' wires: power, ground and the two I2C lines from each (the design document has them on the Pi's I2C bus).
+  // They meet behind the channel plate and run as one flat ribbon over its top, down its face, across the baseplate, up the far edge of
+  // the panel, across its bus face under the lower accelerometer and through the clip to the Pi, which is where bench photo D shows a
+  // flat ribbon. Each entry is a point on the ribbon's middle line and the direction its wires are spread in (longer = spread wider).
+  {
+    const xf = CX + face + .07, SEN = PS.map(([y, z]) => [CX - face - 2.8, y - 1.05, CZ + z]), pitch = .1;
+    const own = [
+      [[SEN[1], [0, 0, 2.54]], [[-22.95, 11.2, 7.3], [0, .5, 1.2]], [[-22.4, 13, 6.2], [0, 1, 0]], [[-21.7, 15.6, 5.5], [0, .8, .5]]],
+      [[SEN[0], [0, 0, 2.54]], [[-22.95, 13.2, 15.3], [0, .5, 1.2]], [[-22.3, 14.4, 13.4], [0, 1, 0]], [[-21.5, 15.6, 10.5], [0, 1, 0]], [[-21.3, 16.6, 7.2], [0, 1, .2]]],
+    ];
+    const shared = [[[-21.2, 17.4, 4.5], [0, .3, 1]], [[-20.9, 18.05, 3.5], [0, 0, 1]], [[-20, 18.2, 3.05], [0, 0, 1]], [[CX, 18.22, 3], [0, 0, 1]], [[-18.12, 18.2, 3], [0, 0, 1]], [[xf, 17.4, 3], [0, 0, 1]], [[xf, 10, 3], [0, 0, 1]], [[xf, 4, 3], [0, 0, 1]], [[xf + .03, 1.9, 3], [0, 0, 1]],
+      [[-17.82, .6, 2.97], [0, 0, 1]], [[-17.3, .22, 2.9], [0, 0, 1]], [[-15, .2, 2.6], [0, 0, 1]], [[-8, .2, 2.5], [0, 0, 1]], [[-4.75, .22, TZ], [0, 0, 1]], [[-4.02, 1.1, TZ], [0, 0, 1]], [[-3.87, 5, TZ], [0, 0, 1]], [[-3.87, 20, TZ], [0, 0, 1]], [[-3.9, 21.9, TZ + .25], [0, .1, 1]], [[-3.97, 22.4, PF - .2], [-.3, .3, .8]], [[-3.93, 22.68, PF + .12], [-.6, .6, .3]],
+      [[-3.55, 22.84, PF + .14], [-.5, .8, 0]], [[-2.6, 22.9, PF + .07], [0, 1, 0]], [[4, 22.9, PF + .07], [0, 1, 0]], [[8.2, 22.95, PF + .07], [0, 1, 0]], [[8.85, 23.2, PF + .12], [0, .9, 0]], [[9.24, 23.6, PF + .1], [0, .8, 0]], [[9.36, 23.95, PF - .45], [0, .6, 0]], [[9.3, 24.2, TZ], [0, .54, 0]],
+      [[9.2, 24.1, PB - .8], [0, .7, 0]], [[8.3, 24, PB - 1.7], [0, 1, 0]], [[6.2, 23.9, PB - 3.4], [0, 1, 0]], [[4.2, 23.6, PB - 4.3], [0, 1.2, 0]], [[3, 22.9, PB - 4.5], [0, 1.8, 0]], [[2.5, 22.2, PB - 4.1], [0, 2.4, 0]], [[2.423, 21.99, PB - 3.4], [0, 2.54, 0]], [[2.423, 21.99, PB - 2.8], [0, 2.54, 0]]];
+    const at = ([c, w], k) => [c[0] + w[0] * k, c[1] + w[1] * k, c[2] + w[2] * k];
+    [0x2e9b57, 0x2f7fd6, 0x7b4fb3, 0x8d9197, 0xf1f0ea, 0x1d1f22, 0x6b4423, 0xc8202a].forEach((c, i) =>
+      thin([...own[i >> 2].map(q => at(q, (i % 4 - 1.5) * pitch)), ...shared.map(q => at(q, (i - 3.5) * pitch))], .045, c, 300));
+    tubePaths.push({ id: "wiring", path: curve([...own[1], ...shared].map(q => q[0])), r: .4, at: V(0, 0, 0) });   // its middle line, for the route check
+  }
+  // Five jumper wires from the Raspberry Pi's header to each motor driver's logic pins. They go out from the header, up beside the Pi,
+  // along above the pump deck's edge and over to the drivers, where the bench photos show them looping high. The tags are copied from
+  // the photos: "STEP - GPIO 18 / Pump 1" and "RX -> GPIO 13 (black) / -> GPIO 14 (white)" on white tape, "Pump 2" on red tape.
+  const sig = [[], []], jit = rng(31);
+  [[0xe6c229, 0xe0822e, 0x1d1f22, 0xf1f0ea, 0x7b4fb3], [0xe6c229, 0xe0822e, 0x2e9b57, 0x8d9197, 0x6b4423]].forEach((cols, p) => cols.forEach((c, k) => {
+    const n = p * 5 + k, a = piPin(-3.42 + n * .254, 2.577), x = drvX([6, 7, 4, 3, 0][k]), zl = drvRow(p, false), J = r => (jit() - .5) * r;   // loose wires, each sagging its own way
+    const o1 = (n % 5 - 2) * .11, o2 = (p - .5) * .24;
+    const pts = [a, [a[0] - .05, a[1] + .1, a[2] - .9], [1.8 + o1 * .5, 20.6 + o1, -3.4 + o2], [1.25 + o1, 22.8 + J(.3), -3.85 + o2], [1.6 + o1, 25.3 + J(.4), -3.8 + o2],
+      [3.6 + J(.4), 26.3 + o1 + J(.5), -3.5 + o2 + J(.3)], [9 + J(1.2), 26.8 + o1 + J(1), -3.4 + o2 + J(.6)], [14.5 + J(.6), 26.9 + o1 + J(.7), -3.45 + o2 + J(.5)],
+      ...(p ? [[16.4, 27.4 + o1 + J(.8), -5.4 + J(.4)], [16.9, 28 + o1 + J(1.2), -9.5 + J(.6)], [17.7 + o1, 27.6 + J(1), -12.4]] : [[16.4, 27.2 + o1 + J(.8), -4.6 + J(.3)], [17.4 + o1, 27.9 + J(1.4), -6.7]]),
+      [x, DRV_TOP + .8 + J(.4), zl], [x, DRV_TOP + .05, zl]];
+    thin(pts, .055, c, 160); sig[p].push(curve(pts));
+  }));
+  const tag = (lines, bg) => paintTex(160, 480, (x, w, h) => {
+    x.fillStyle = bg; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.rotate(-Math.PI / 2);
+    x.fillStyle = "rgba(40,30,60,.88)"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "600 46px 'Marker Felt', 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive";
+    lines.forEach((t, i) => x.fillText(t, 0, (i - (lines.length - 1) / 2) * 58));
+  });
+  const flag = (cv, t, w, h, tex, lean = 0) => {                 // a strip of tape folded round a wire, its two ends stuck together into a flag
+    const P = cv.getPointAt(t), T = cv.getTangentAt(t), up = V(lean, 1, 0).normalize(), U = up.clone().addScaledVector(T, -up.dot(T)).normalize(), N = T.clone().cross(U);
+    const m = new THREE.Matrix4().makeBasis(T, U, N).setPosition(P.clone().addScaledVector(U, h / 2 + .06)), tape = mat(wiring, 0xffffff, { map: tex, roughness: .75 });
+    add(wiring, new THREE.BoxGeometry(w, h, .02).applyMatrix4(m), tape);
+    add(wiring, new THREE.CylinderGeometry(.09, .09, w * .95, 12).applyMatrix4(new THREE.Matrix4().makeBasis(U, T, N).setPosition(P)), tape);
+  };
+  const WHITE_TAPE = "#f4f2ec", RED_TAPE = "#e3262b";
+  flag(sig[0][0], .885, 1, 2.6, tag(["STEP - GPIO 18", "Pump 1"], WHITE_TAPE), -.25);
+  flag(sig[0][2], .86, 1.1, 3.2, tag(["RX \u2192 GPIO 13 (black)", "\u2192 GPIO 14 (white)"], WHITE_TAPE), -.1);
+  flag(sig[0][4], .93, 1, 2.2, tag([], WHITE_TAPE), .6);
+  flag(sig[1][0], .9, 1, 3, tag(["Pump 2"], RED_TAPE), -.2);
+  flag(sig[1][1], .87, .9, 3.5, tag([], RED_TAPE), .15);
+  flag(sig[1][3], .93, .8, 2.6, tag([], RED_TAPE), .35);
+  // the Pi's white power lead: from its USB-C socket down past the end of the panel, then across the baseplate to the power block under the pump deck
+  add(wiring, tube([[-4.6, 18.87, PB - 1.32], [-5.15, 18.7, PB - 1.35], [-5.5, 17.5, PB - 1.4], [-5.5, 11, PB - 1.5], [-5.3, 4, PB - 2], [-4.9, .9, PB - 3.2], [-4.2, .32, PB - 4.4], [-2.8, .3, -3.9], [.5, .3, -6.6], [4.8, .3, -9.3], [6.9, .9, -10.2], [7.7, 2, -10.3]], .17), wire(0xf4f4f0));
+  // the thick red bundle: gathered from the relays' terminals, across to the pump deck, along the deck's edge and round its motor end under
+  // the motors (the bench photos show it tied there), back along the FRONT SIDE edge, down to the baseplate, round the end of the
+  // pinch valve plate, then along its back under the valves
+  const BX = CX - TV / 2 - 1, DY = DECK + .9, bundle = [[9.5, 21.7, PB - 2.5], [9.5, 19.4, PB - 2.5], [9.65, 17.6, PB - 2.9], [10.3, 16.5, PB - 4.1], [11.6, DY, -3.35], [14, DY, -3.4], [17, DY, -3.4], [21.4, DY, -3.4], [22.15, DY, -4.6], [22.15, DY, -16.6], [21.3, DY, -17.85],
+                  [12, DY, -17.85], [2, DY, -17.85], [.6, DY - 1, -18], [-1.5, 6, -19], [-4, 1, -19.6], [-12, .6, -20.1], [-18.6, .6, -19.9], [-21, .6, -18.9], [BX, .6, -16.6], [BX, .6, VZ + 5.4 - .6]];
+  add(wiring, tube(bundle, .5), wire(0xc8202a)); add(wiring, new THREE.SphereGeometry(.5, 20, 12), wire(0xc8202a), ...bundle[0]);
+  for (let k = 0; k < 8; k++) for (const sgn of [-1, 1]) {                             // two small wires from each relay's outer terminals into the bundle: 16, as at the valves
+    const y = RB[1] + relayU(k) + sgn * .5, yj = Math.max(17.9 + k * .1, y - .9);
+    thin([[8.9, y, PB - 1.2], [9.3, y + (yj - y) * .12, PB - 1.5], [9.45, y + (yj - y) * .6, PB - 2.15], [9.5, yj, PB - 2.5], [9.5, yj - .6, PB - 2.5]], .08, sgn > 0 ? 0xc8202a : 0x1d1f22, 24);
+  }
+  const run = curve(bundle), tie = mat(wiring, 0xf2f2ee, { roughness: .45 });
+  for (const t of [.05, .13, .22, .31, .4, .5, .6, .7, .8, .9, .97]) {
+    const at = run.getPointAt(t), dir = run.getTangentAt(t), side = Math.abs(dir.y) > .8 ? V(0, 0, 1) : V(0, 1, 0);
+    add(wiring, new THREE.TorusGeometry(.54, .075, 6, 22).lookAt(dir).translate(at.x, at.y, at.z), tie);
+    add(wiring, box(.3, .26, .3).translate(at.x + side.x * .6, at.y + side.y * .6, at.z + side.z * .6), tie);
+  }
+  // two small wires from the bundle to the back of each pinch valve: 16 in all
+  for (let i = 0; i < 8; i++) {
+    const [, y, z] = valveAt(i), up = y > 6 ? 1 : 0, back = CX - TV / 2 - 2.1;
+    for (const k of [-1, 1]) add(wiring, tube([[BX, 1, z + k * .3], [back - .2 - up * .3, 1.8 + y * .25, z + k * .5], [back - .35 - up * .25, y - .5, z + k * .4], [back, y, z + k * .28]], .09), wire(k > 0 ? 0xc8202a : 0x1d1f22));
+  }
+}
+
+// ---------- one mesh per material in each part, so the browser has far less to draw ----------
+const casts = m => m.userData.kind !== "glass" && !m.userData.glow && !m.userData.flat;
+// Clear parts and lit faces stay out of the shadows altogether. This kind of soft shadow also draws every part that RECEIVES one into
+// the shadow picture, so a clear cover that only "received" still threw a solid shadow on the slides behind it.
+const takes = m => m.userData.kind !== "glass" && !m.userData.glow;
+function bake() {
+  pickables.length = 0;
+  for (const g of parts) {
+    const groups = new Map();
+    for (const m of [...g.children]) {
+      if (!m.isMesh) continue;
+      m.castShadow = casts(m.material); m.receiveShadow = takes(m.material);
+      if (m.userData.live) { pickables.push(m); continue; }
+      m.updateMatrix();
+      const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(geo.attributes)) if (!["position", "normal", "uv"].includes(k)) geo.deleteAttribute(k);
+      geo.applyMatrix4(m.matrix); geo.clearGroups();
+      if (!groups.has(m.material)) groups.set(m.material, []);
+      groups.get(m.material).push(geo); g.remove(m); m.geometry.dispose();
+    }
+    for (const [material, list] of groups) {
+      const mesh = new THREE.Mesh(list.length > 1 ? mergeGeometries(list, false) : list[0], material);
+      mesh.userData.part = g; mesh.castShadow = casts(material); mesh.receiveShadow = takes(material);
+      g.add(mesh); pickables.push(mesh);
+    }
+  }
+}
+for (const m of mats.values()) if (m.emissiveIntensity > 2) m.userData.glow = true;   // the ring light's lit face
+bake();
+
+// ---------- the surface the plate sits on: it takes the shadows, then fades out into the background ----------
+const backdrop = new THREE.Mesh(new THREE.SphereGeometry(480, 32, 16), new THREE.MeshBasicMaterial({ color: BG, side: THREE.BackSide, depthWrite: false }));
+backdrop.renderOrder = -2; scene.add(backdrop);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x33414d, roughness: .86, metalness: 0 });
+floorMat.onBeforeCompile = sh => {
+  sh.uniforms.fadeTo = { value: new THREE.Color(BG) };
+  sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vFloor;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFloor = position.xz;");
+  sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vFloor; uniform vec3 fadeTo;")
+    .replace("#include <tonemapping_fragment>", "gl_FragColor.rgb = mix(gl_FragColor.rgb, fadeTo, smoothstep(34., 150., length(vFloor)));\n#include <tonemapping_fragment>");
+};
+const floor = new THREE.Mesh(new THREE.CircleGeometry(170, 96).rotateX(-Math.PI / 2), floorMat);
+floor.position.y = -1.012; floor.receiveShadow = true; scene.add(floor);
+
+// ---------- moving parts ----------
+function movePushers(time) {                        // the carriages creep forward, then reset
+  const k = (time % 6) / 6, push = (k < .85 ? k / .85 : 1 - (k - .85) / .15) * 1.6;
+  for (const set of pushers) for (const { m, x } of set) m.position.x = x - push;
+  for (const c of columns) { c.scale.x = 5 - push; c.position.x = -17.3 + (5 - push) / 2; }   // the fluid column shortens as the stopper comes forward
+}
+
+// ---------- pull apart ----------
+const slider = document.getElementById("explode");
+let apart = 0;
+const place = g => g.position.copy(g.userData.home).addScaledVector(g.userData.out, Math.max(apart, g.userData.away || 0));   // away: stepped aside for a tour stop
+function explode() {
+  const t = +slider.value; apart = t * t * (3 - 2 * t);
+  for (const g of parts) {
+    place(g);
+    if (g.userData.fades) g.traverse(o => { if (o.isMesh) { const m = o.material; m.transparent = m.userData.t0 || apart > .001; m.opacity = (m.userData.op ?? 1) * (1 - .85 * apart); } });
+  }
+}
+slider.addEventListener("input", () => { controls.autoRotate = false; if (photo) closePhoto(); explode(); });
+
+// ---------- labels ----------
+const tip = document.getElementById("tip"), list = document.getElementById("parts");
+let hot = null, pinned = null, last = { x: 0, y: 0 }, focus = new Set();
+function paint() {                                  // hovered part glows most, parts named by the tour glow a little
+  for (const g of parts) {
+    const level = g === hot ? 0x6a2c20 : focus.has(g.userData.id) ? 0x150b09 : null;
+    g.traverse(o => { if (o.isMesh && !o.material.userData.glow) o.material.emissive.setHex(level ?? o.material.userData.base ?? 0); });
+  }
+  list.querySelectorAll("button").forEach(b => b.classList.toggle("on", (!!hot && b.dataset.id === hot.userData.id) || focus.has(b.dataset.id)));
+}
+function setHot(g) {
+  if (g === hot) return;
+  hot = g; paint();
+  canvas.classList.toggle("hot", !!g);
+  tip.hidden = !g;
+  if (g) { tip.querySelector("b").textContent = g.userData.name; tip.querySelector("span").textContent = g.userData.text; }
+}
+function placeTip(x, y) {
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, x + 18)) + "px";
+  tip.style.top = Math.max(12, Math.min(innerHeight - h - 12, y + 18)) + "px";
+}
+function anchor(g) {                                // where a part sits on screen, for labels opened from the list
+  const p = new THREE.Box3().setFromObject(g).getCenter(V(0, 0, 0)).project(camera);
+  return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight];
+}
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+function pick(e) {
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  return hit ? hit.object.userData.part : null;
+}
+canvas.addEventListener("pointermove", e => {
+  if (e.buttons) return;                            // dragging: leave the label alone
+  const g = pick(e) || pinned; setHot(g);
+  if (g) placeTip(e.clientX, e.clientY);
+});
+canvas.addEventListener("pointerdown", e => { last = { x: e.clientX, y: e.clientY }; controls.autoRotate = false; fly = null; });
+canvas.addEventListener("pointerup", e => {
+  if (Math.hypot(e.clientX - last.x, e.clientY - last.y) > 5) return;   // that was a drag
+  pinned = pick(e); setHot(pinned); if (pinned) placeTip(e.clientX, e.clientY);
+});
+canvas.addEventListener("pointerleave", () => { if (!pinned) setHot(null); });
+canvas.addEventListener("wheel", () => { fly = null; controls.autoRotate = false; }, { passive: true });
+parts.forEach((g, i) => {
+  const li = document.createElement("li"), b = document.createElement("button");
+  b.type = "button"; b.dataset.id = g.userData.id; b.innerHTML = `<i>${String(i + 1).padStart(2, "0")}</i>${g.userData.name}`;
+  const show = () => { setHot(g); placeTip(...anchor(g)); };
+  b.addEventListener("pointerenter", show); b.addEventListener("focus", show);
+  b.addEventListener("pointerleave", () => setHot(pinned)); b.addEventListener("blur", () => setHot(pinned));
+  b.addEventListener("click", () => { pinned = pinned === g ? null : g; controls.autoRotate = false; show(); });
+  li.append(b); list.append(li);
+});
+
+// ---------- guided tour ----------
+const WIDE = { pos: [57, 43.5, 66], target: [-1, 7, 0] };
+const TOUR = [
+  { title: "The CLOT-LESS payload", text: "Everything that flew fits on one 45.5 cm plate inside a flight case. Take the tour, or turn the model yourself.", ...WIDE, focus: [], flow: true, spin: true, next: "Start the tour" },
+  { title: "Two syringes", text: "One syringe holds tenecteplase, the clot-dissolving medication. The other holds saline, as the control.", pos: [-26, 40, 6], target: [0, 22, -10.6], focus: ["pump"], flow: false },
+  { title: "Motors push the plungers", text: "A stepper motor turns a screw behind each syringe, so the fluid is pushed out by the pump and not by hand.", pos: [48, 35, 14], target: [14, 21, -10], focus: ["motors", "pump"], flow: true },
+  { title: "Split four ways", text: "A clear tube runs from each syringe down to its own row of four three-way stopcocks on the baseplate. Each stopcock sends one line on, which makes eight lines.", pos: [-3, 22, -1], target: [-10.4, 1, -8.5], focus: ["threeway"], flow: true },
+  { title: "A valve on every line", text: "Each line then passes through a pinch valve, which can pinch the tube shut.", pos: [1, 17, -1.5], target: [-17, 7.5, -7.4], focus: ["valves"], flow: true },
+  { title: "Eight channels, four pairs", text: "Each line loops into its own ibidi channel, which holds a clot. In every pair, one channel gets tenecteplase (E) and its neighbour gets saline (C).", pos: [7, 16, 24], target: [-17, 9.8, 11.5], focus: ["channels"], flow: true, away: ["ring", "camera"] },
+  { title: "Pressure on both sides of the clot", text: "Two sensors on the back of the board read the pressure before the clot and after it.", pos: [-40, 18, 24], target: [-20, 12, 12], focus: ["pressure"], flow: true },
+  { title: "The camera watches", text: "A camera looks through a ring light and films the channels at a high frame rate. Its flip-out screen shows them live.", pos: [34, 20, 40], target: [2, 9, 10], focus: ["camera", "ring"], flow: true },
+  { title: "Gravity", text: "Two accelerometers measure the g-force on the platform through each parabola.", pos: [24, 34, 30], target: [6, 24, 3], focus: ["accel"], flow: false },
+  { title: "The computer in charge", text: "A Raspberry Pi 5 on the back of the same panel runs the pumps and valves and logs the sensor data. It opens and closes the valves through the relay board beside it.", pos: [-5, 43, -8], target: [3.5, 18, 1.5], focus: ["pi", "relay"], flow: false },
+  { title: "Where the fluid ends up", text: "After the channels, the used fluid runs into small collection bags on the back of the plate.", pos: [-42, 12, 0], target: [-20, 5, 7.5], focus: ["bags"], flow: true },
+  { title: "Power from the flight case", text: "Power comes in under the pumps and is split out by the power bus. The pump deck lifts like a car hood to reach it.", pos: [30, 12, -40], target: [10, 6, -9], focus: ["power", "bus"], flow: false },
+  { title: "Explore it yourself", text: "Drag to turn, scroll or pinch to zoom, and point at any part to see what it does.", ...WIDE, focus: [], flow: true, spin: true, next: "Restart the tour" },
+];
+const card = document.querySelector(".tour"), backBtn = document.getElementById("back"), nextBtn = document.getElementById("next");
+let step = 0, fly = null, flowing = true;
+function flyTo(pos, target, ms) {
+  const q1 = V(...target), back = camera.aspect < 1 ? Math.min(2.4, 1.15 / camera.aspect) : 1;   // on a tall phone screen, stand further back
+  const p1 = V(...pos).sub(q1).multiplyScalar(back).add(q1);
+  if (calm || !ms) { camera.position.copy(p1); controls.target.copy(q1); fly = null; return; }
+  fly = { t0: performance.now(), ms, p0: camera.position.clone(), q0: controls.target.clone(), p1, q1 };
+}
+function go(i, ms = 1500) {
+  if (photo) closePhoto();
+  step = (i + TOUR.length) % TOUR.length;
+  const s = TOUR[step];
+  card.querySelector(".count").textContent = step === 0 ? "Guided tour" : step === TOUR.length - 1 ? "End of the tour" : `Step ${step} of ${TOUR.length - 2}`;
+  card.querySelector("h1").textContent = s.title; card.querySelector(".text").textContent = s.text;
+  backBtn.hidden = step === 0; nextBtn.textContent = s.next || "Next";
+  focus = new Set(s.focus); pinned = null; hot = null; tip.hidden = true; paint();
+  for (const g of parts) g.userData.awayTo = (s.away || []).includes(g.userData.id) ? 1 : 0;
+  flowing = s.flow; slider.value = 0; explode();
+  controls.autoRotate = !!s.spin && !calm;
+  flyTo(s.pos, s.target, ms);
+}
+nextBtn.addEventListener("click", () => go(step + 1));
+backBtn.addEventListener("click", () => go(step - 1));
+addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowRight") go(step + 1); if (e.key === "ArrowLeft" && step > 0) go(step - 1); });
+document.getElementById("reset").addEventListener("click", () => go(step, 900));
+
+// ---------- draw ----------
+// Full quality: soft contact shading where parts meet, a glow on the ring light, then the film-style tone curve.
+// If the frame rate drops, the model steps down by itself: first it draws fewer pixels, then it drops these effects, then the shadows.
+// The scene is drawn once, with smooth edges, into a buffer of its own. Every pass after that works on plain buffers, which cost far less to write.
+class ScenePass extends Pass {
+  constructor() { super(); this.needsSwap = false; this.buffer = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); }
+  setSize(w, h) { this.buffer.setSize(w, h); }
+  render(r) { r.setRenderTarget(this.buffer); r.render(scene, camera); }
+}
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }));
+const drawn = new ScenePass(); composer.addPass(drawn);
+const ao = new GTAOPass(scene, camera, 4, 4);
+ao.updateGtaoMaterial({ radius: 1.5, distanceExponent: 1.5, thickness: 2.2, scale: 1.25, samples: 12, distanceFallOff: 1, screenSpaceRadius: false });
+ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, radiusExponent: 1.5, rings: 2, samples: 12 });
+ao.needsSwap = false;
+ao.render = function (r) {                          // the shading only: the pass's own last step copies the whole picture twice, and the mix below does that job once
+  this.overrideVisibility(); this.renderOverride(r, this.normalMaterial, this.normalRenderTarget, 0x7777ff, 1); this.restoreVisibility();
+  const u = this.gtaoMaterial.uniforms;
+  u.cameraNear.value = camera.near; u.cameraFar.value = camera.far; u.cameraWorldMatrix.value.copy(camera.matrixWorld);
+  u.cameraProjectionMatrix.value.copy(camera.projectionMatrix); u.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+  this.renderPass(r, this.gtaoMaterial, this.gtaoRenderTarget, 0xffffff, 1);
+  this.pdMaterial.uniforms.cameraProjectionMatrixInverse.value.copy(camera.projectionMatrixInverse);
+  this.renderPass(r, this.pdMaterial, this.pdRenderTarget, 0xffffff, 1);
+};
+composer.addPass(ao);
+const VS = "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }";
+const mix = new ShaderPass({                        // the drawn scene, darkened where parts meet
+  uniforms: { tScene: { value: null }, tShade: { value: null } }, vertexShader: VS,
+  fragmentShader: "varying vec2 vUv; uniform sampler2D tScene, tShade; void main() { gl_FragColor = vec4(texture2D(tScene, vUv).rgb * texture2D(tShade, vUv).r, 1.); }",
+}, "none");
+mix.uniforms.tScene.value = drawn.buffer.texture; mix.uniforms.tShade.value = ao.pdRenderTarget.texture;   // set after the pass is made: a pass copies what it is given
+composer.addPass(mix);
+// The lens: things nearer or further than the point being looked at go softly out of focus, and the corners darken a little.
+const finish = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, near: { value: camera.near }, far: { value: camera.far }, focus: { value: 70 }, blur: { value: 0 }, px: { value: new THREE.Vector2() }, vignette: { value: .3 }, time: { value: 0 }, grain: { value: /flicker=1/.test(location.search) ? 0 : .045 }, fringe: { value: 3 } },
+  vertexShader: VS,
+  fragmentShader: `
+    #include <packing>
+    varying vec2 vUv; uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, blur, vignette, time, grain, fringe; uniform vec2 px;
+    float reach(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, near, far); }
+    vec3 safe(vec3 c) { return c == c ? clamp(c, 0., 64.) : vec3(0.); }   // a single overflowing highlight must never reach the glow pass, which smears it into a black block
+    vec3 at(vec2 uv) { return safe(texture2D(tDiffuse, uv).rgb); }
+    float soft(float d) { return clamp(abs(1. / focus - 1. / d) * blur, 0., 9.); }     // blur radius in pixels: none at the focus distance
+    void main() {
+      vec2 off = (vUv - .5) * dot(vUv - .5, vUv - .5) * fringe * 2. * px;   // red and blue land a pixel or so apart in the corners, as through a real lens
+      vec3 col = vec3(at(vUv + off).r, at(vUv).g, at(vUv - off).b);
+      if (blur > 0.) {
+        float d0 = reach(vUv), c0 = soft(d0), n = 1., r = 1.2;
+        for (float a = 0.; r < 9.; a += 2.39996323) {
+          vec2 uv = vUv + vec2(cos(a), sin(a)) * px * r;
+          float d = reach(uv), c = soft(d);
+          if (d > d0) c = clamp(c, 0., c0 * 2.);
+          col += mix(col / n, at(uv), smoothstep(r - .5, r + .5, c)); n += 1.;
+          r += 1.7 / r;
+        }
+        col /= n;
+      }
+      col *= 1. - vignette * smoothstep(.34, .98, length(vUv - .5) * 1.3);
+      float n = fract(sin(dot(gl_FragCoord.xy + fract(time * 7.13) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
+      col *= 1. + (n - .5) * grain;                    // film grain, too fine to see as noise, enough to stop the picture looking airbrushed
+      col = safe(col);
+      gl_FragColor = vec4(col, 1.);
+    }`,
+});
+finish.uniforms.tDepth.value = ao.depthTexture;       // also set afterwards: a copied depth texture breaks when the window is resized
+composer.addPass(finish);
+const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .22, .6, 2.4);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const glass = [...mats.values()].filter(m => m.userData.kind === "glass");
+let quality = -1;
+function setQuality(q) {                            // 2 full, 1 plain, 0 light
+  if (q === quality) return; quality = q;
+  for (const m of glass) { const on = q > 0; m.transmission = on ? 1 : 0; m.transparent = m.userData.t0 = !on; m.opacity = m.userData.op = on ? 1 : .34; m.needsUpdate = true; }
+  renderer.shadowMap.enabled = q > 0; key.castShadow = q > 0; renderer.shadowMap.needsUpdate = true;
+  for (const m of mats.values()) m.needsUpdate = true; floor.material.needsUpdate = true;
+  resize();
+}
+let budget = 3.4e6;                                 // pixels drawn per frame at full quality: a large window is drawn a little softer, never slower
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  const pr = quality > 1 ? Math.max(1, Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h)))) : Math.min(devicePixelRatio, quality > 0 ? 1.5 : 1);
+  renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
+  composer.setPixelRatio(pr); composer.setSize(w, h);
+  ao.setSize(Math.ceil(w * pr / 2), Math.ceil(h * pr / 2));     // contact shading at half size: a quarter of the cost, and it is soft anyway
+  camera.aspect = w / h;
+  if (EMBED) camera.setViewOffset(w, h, w > 900 ? -w * .16 : 0, w > 900 ? 0 : h * .21, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  finish.uniforms.px.value.set(1 / (w * pr), 1 / (h * pr)); finish.uniforms.blur.value = calm ? 0 : 310 * h * pr / 1720;
+}
+addEventListener("resize", resize);
+const glassMeshes = []; scene.traverse(o => { if (o.isMesh && o.material.userData.kind === "glass") glassMeshes.push(o); });
+function drawLens() {                               // what the camera's own lens sees, for its flip-out screen (clear parts are left out: they cost a full extra pass)
+  const fresh = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false;   // shadows are only ever redrawn with every part showing, in the main picture: redrawn here, with parts hidden, they flickered
+  lensScreen.visible = false; glassMeshes.forEach(m => m.visible = false);
+  renderer.setRenderTarget(lensView); renderer.render(scene, lensCam); renderer.setRenderTarget(null);
+  glassMeshes.forEach(m => m.visible = true); lensScreen.visible = true; renderer.shadowMap.needsUpdate = fresh;
+}
+// three.js draws everything a second time for the clear parts to bend, at full size, and this version has no setting for it.
+// It asks the renderer for that size here, so the live view answers with half: a quarter of the cost, and the difference cannot be seen through a syringe.
+const fullSize = renderer.getDrawingBufferSize.bind(renderer); let thin = 1;
+renderer.getDrawingBufferSize = v => fullSize(v).multiplyScalar(thin).floor();
+function drawLive() { thin = .5; if (quality > 1) composer.render(); else renderer.render(scene, camera); thin = 1; }
+
+// ---------- ray-traced photo ----------
+// On request, the still view is refined by tracing light rays, which is as close to a photograph as a browser gets.
+// While the view is being turned the live picture shows; when it stops, the traced one fades in and keeps sharpening.
+const photoBtn = document.getElementById("photo"), PHOTO_SAMPLES = 120;
+let tracer = null, photo = false, softKey = null, floorTraced = null;
+photoBtn.hidden = true;
+async function openPhoto() {
+  photoBtn.disabled = true; photoBtn.textContent = "Loading…";
+  try {
+    if (!tracer) {
+      if (!scene.environmentRotation) THREE.Scene.prototype.environmentRotation = THREE.Scene.prototype.backgroundRotation = new THREE.Euler();   // the tracer reads these; this three.js does not have them yet
+      const { WebGLPathTracer } = await import("three-gpu-pathtracer");
+      tracer = new WebGLPathTracer(renderer);
+      tracer.bounces = 4; tracer.transmissiveBounces = 6; tracer.filterGlossyFactor = .5; tracer.textureSize.set(512, 512);
+      tracer.tiles.set(4, 4);                         // a sixteenth of the picture per frame, so the page stays responsive while it traces
+      tracer.renderDelay = 250; tracer.minSamples = 6; tracer.fadeDuration = 600; tracer.rasterizeSceneCallback = drawLive;
+      softKey = new THREE.RectAreaLight(0xfff4e6, 10.5, 30, 22); softKey.position.set(...KEY); softKey.lookAt(0, 4, 0);
+      floorTraced = new THREE.MeshStandardMaterial({ color: floorMat.color, roughness: .86, transparent: true, alphaMap: paintTex(256, 256, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, "#fff"); g.addColorStop(.2, "#fff"); g.addColorStop(.88, "#000"); x.fillStyle = g; x.fillRect(0, 0, w, w); }, { data: true }) });
+    }
+    setQuality(2); slider.value = 0; explode(); controls.autoRotate = false; fly = null;
+    for (const g of parts) { g.userData.away = g.userData.awayTo || 0; place(g); }
+    drawLens(); await new Promise(r => setTimeout(r, 60));
+    // the tracer takes its own copy of the scene: the same studio, with a real softbox in place of the key light
+    tracer.renderScale = Math.min(1, 1100 / (innerWidth * renderer.getPixelRatio()));     // tracing is slow: about a second and a half per pass at this size on a recent laptop
+    const env = scene.environment; scene.environment = studioTex; scene.remove(backdrop); floor.material = floorTraced; key.visible = false; scene.add(softKey);
+    for (const m of glass) { m.userData.thick = m.thickness; m.thickness = 0; }          // the tracer turns thick clear plastic black, so clear parts are traced as thin walls
+    try { tracer.setScene(scene, camera); }
+    finally { scene.environment = env; scene.add(backdrop); floor.material = floorMat; key.visible = true; scene.remove(softKey); for (const m of glass) m.thickness = m.userData.thick; }
+    tracer.pausePathTracing = false; photo = true;
+  } catch (e) { console.warn("Ray-traced photo is not available here.", e); photo = false; photoBtn.hidden = true; }
+  photoBtn.disabled = false; if (!photo) photoBtn.textContent = "Ray-traced photo";
+}
+function closePhoto() { photo = false; photoBtn.textContent = "Ray-traced photo"; meter.ms = 16; meter.slow = 0; }
+photoBtn.addEventListener("click", () => photo ? closePhoto() : openPhoto());
+controls.addEventListener("change", () => { if (photo) { tracer.pausePathTracing = false; tracer.updateCamera(); } });
+function tracePhoto() {
+  tracer.renderSample();
+  const done = tracer.samples >= PHOTO_SAMPLES; if (done) tracer.pausePathTracing = true;
+  if (frame % 10 === 0) photoBtn.textContent = done ? "Back to live view" : `Tracing ${Math.round(100 * tracer.samples / PHOTO_SAMPLES)}% · stop`;
+}
+let frame = 0, focusAt = 70;
+setQuality(phone ? 1 : 2); go(0, 0);
+const clock = new THREE.Clock(), meter = { ms: 16, slow: 0, fps: 60 };
+let flowT = 0, see = 1;
+let lastFrame = performance.now();
+const tick = () => {
+  const time = clock.getElapsedTime(), now = performance.now(), dt = now - lastFrame; lastFrame = now;
+  if (!photo && (dt < 120 || (dt < 400 && document.hasFocus()))) { meter.ms += (dt - meter.ms) * .05; meter.fps = 1000 / meter.ms; meter.slow = meter.ms > 30 ? meter.slow + 1 : 0; }   // a window in the background is slowed by the browser, which is not the same as a slow machine
+  if (meter.slow > 90 && quality > 0 && !document.hidden) {     // too slow here: first draw fewer pixels, then drop the effects
+    meter.slow = 0; meter.ms = 16;
+    if (quality > 1 && budget > 1.6e6) { budget *= .72; resize(); } else setQuality(quality - 1);
+  }
+  if (fly) {
+    const k = Math.min(1, (performance.now() - fly.t0) / fly.ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.q0, fly.q1, e);
+    if (k === 1) fly = null;
+  }
+  for (const g of parts) {                          // parts stepping aside, or back
+    const to = g.userData.awayTo || 0, now = g.userData.away || 0;
+    if (Math.abs(to - now) > .001) { g.userData.away = calm ? to : now + (to - now) * .09; place(g); }
+  }
+  const show = flowing && apart < .02 && !calm && !photo;
+  if (show) { flowT += Math.min(dt, 100) / 1000; pulse.offset.x = -(flowT * SPEED / PERIOD) % 1; movePushers(flowT); }
+  see += ((flowing ? 1 : 0) - see) * (calm ? 1 : .05);        // tube walls clear a little while the fluid is shown moving
+  for (const m of walls) { m.userData.op = .86 - .36 * see; if (apart < .001) m.opacity = m.userData.op; }
+  if (EMBED) storyFrame(dt, time);
+  controls.update(); frame++; if (frame % 2 === 0) renderer.shadowMap.needsUpdate = true;
+  if (EMBED) storyLabels();
+  finish.uniforms.time.value = time;
+  focusAt += (camera.position.distanceTo(controls.target) - focusAt) * (calm ? 1 : .07); finish.uniforms.focus.value = focusAt;   // the focus follows the point being looked at, a moment behind
+  if (photo) return tracePhoto();
+  if (quality > 0 && frame % 4 === 0) drawLens();
+  drawLive();
+};
+renderer.setAnimationLoop(tick);
+
+// ---------- scroll mode ----------
+// Opened as _payload-3d.html?embed=scroll, this page drops its own buttons and is driven by the page around it (see
+// _payload-explode.html). The page sends how far its section has been scrolled, 0 to 1. That runs a story in eight
+// beats, one per text card: the payload assembled, every part pulled apart, then the payload put back together one
+// subsystem at a time in the order clotless.ca describes them (structure, fluidics, power, command and data handling,
+// imaging), ending assembled with the fluid running. Card k sits at u = k on a scale from 0 to 7.
+const STORY = {
+  // The camera at each card: which way it looks from (degrees round from the HINGES SIDE toward the motor end, and up from
+  // level), how close it comes (1 = everything showing just fits), and how far it turns from the middle of everything toward
+  // the subsystem being put back. The distance itself is worked out every frame, so nothing is cut off on any screen shape.
+  cams: [
+    { th: 44, el: 21, zoom: .9, aim: 0 },            // 0 the payload, assembled
+    { th: 38, el: 27, zoom: 1, aim: 0 },             // 1 every part pulled apart
+    { th: 28, el: 30, zoom: .86, aim: .35 },         // 2 structure
+    { th: 14, el: 40, zoom: .8, aim: .45 },          // 3 fluidics
+    { th: 68, el: 25, zoom: .8, aim: .45 },          // 4 power
+    { th: 206, el: 30, zoom: .82, aim: .45 },        // 5 command and data handling
+    { th: 36, el: 15, zoom: .82, aim: .5 },          // 6 imaging
+    { th: 44, el: 21, zoom: .9, aim: 0 },            // 7 running
+  ],
+  subs: [["tower", "channels", "valves"], ["pump", "motors", "threeway", "stopcocks", "bags", "tubing"], ["power", "bus", "wiring"], ["pi", "relay", "pressure", "accel"], ["camera", "ring"]],
+  order: ["wiring", "tubing", "motors", "pump", "camera", "ring", "accel", "pi", "relay", "bus", "tower", "stopcocks", "channels", "pressure", "bags", "valves", "threeway", "power"],   // the order the parts lift off
+  reach: 1.3,                                        // how much further than the Pull apart slider the parts travel
+  along: { camera: [11, 4, 2.5] },                   // parts that leave along their own line instead: the camera slides back off the end of its lens axis
+  tumble: ["motors", "camera", "ring", "accel", "pi", "relay", "bus", "stopcocks", "pressure", "bags", "threeway", "power"],   // small parts turn a little as they float
+};
+const ease = t => (t = Math.min(1, Math.max(0, t)), t * t * t * (t * (6 * t - 15) + 10));
+const story = { u: 0, to: 0, stage: -1, sched: new Map(), labels: [], guide: null, homes: [], glow: [] };
+function buildStory() {
+  const spin = rng(77), box3 = new THREE.Box3();
+  STORY.order.forEach((id, i) => {
+    const g = byId[id], c = box3.setFromObject(g).getCenter(V(0, 0, 0)).sub(g.userData.home);
+    const axis = V(spin() - .5, spin() - .5, spin() - .5).normalize(), turn = STORY.tumble.includes(id) ? (spin() < .5 ? -1 : 1) * (.16 + spin() * .12) : 0;
+    story.sched.set(id, { g, c, axis, turn, dir: STORY.along[id] ? V(...STORY.along[id]) : g.userData.out, x0: .2 + i * .03, x1: .65 + i * .03, r0: 9, r1: 10, e: 0 });
+  });
+  STORY.subs.forEach((ids, k) => ids.forEach((id, j) => { const s = story.sched.get(id); s.r0 = k + 1.4 + j * .06; s.r1 = s.r0 + .55; }));
+  story.homes = STORY.subs.map(ids => {               // where each subsystem sits once it is back in place
+    const b = new THREE.Box3(); for (const id of ids) if (!byId[id].userData.fades) b.union(new THREE.Box3().setFromObject(byId[id]));
+    return b.getCenter(V(0, 0, 0));
+  });
+  story.glow = [...mats.values()].filter(m => m.userData.glow && m.emissiveIntensity > 2).map(m => [m, m.emissiveIntensity]);   // the ring light's lit face
+  // the callouts: a dot on the part, a thin line, and its name
+  const layer = document.createElement("div"); layer.id = "callouts"; layer.setAttribute("aria-hidden", "true");
+  layer.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg"></svg>'; document.body.append(layer);
+  const svg = layer.firstChild;
+  for (const id of STORY.subs.flat()) {
+    if (id === "tubing" || id === "wiring") continue;
+    const tag = document.createElement("div"); tag.className = "co"; tag.textContent = byId[id].userData.name; layer.append(tag);
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line"), dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    dot.setAttribute("r", "3.5"); svg.append(line, dot);
+    story.labels.push({ id, k: STORY.subs.findIndex(s => s.includes(id)), tag, line, dot });
+  }
+  // dashed lines from each floating part back to where it belongs, like an assembly drawing
+  const n = story.sched.size, geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+  story.guide = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xfabeb4, dashSize: .7, gapSize: .55, transparent: true, opacity: 0, depthWrite: false }));
+  story.guide.frustumCulled = false; scene.add(story.guide);
+}
+const fitBox = new THREE.Box3(), partBox = new THREE.Box3(), fitSphere = new THREE.Sphere(), aimAt = V(0, 0, 0);
+function storyCamera(u, time) {
+  const k = Math.min(STORY.cams.length - 2, Math.floor(u)), t = ease(u - k), a = STORY.cams[k], b = STORY.cams[k + 1];
+  fitBox.makeEmpty();                                // everything showing, where it is in this frame
+  for (const g of parts) { const s = story.sched.get(g.userData.id); if (g.userData.fades && s && s.e > .3) continue; fitBox.union(partBox.setFromObject(g)); }
+  fitBox.getBoundingSphere(fitSphere);
+  const sub = s => { const k2 = STORY.cams.indexOf(s) - 2; return k2 >= 0 && k2 < STORY.subs.length ? story.homes[k2] : fitSphere.center; };
+  const aimA = V(0, 0, 0).lerpVectors(fitSphere.center, sub(a), a.aim), aimB = V(0, 0, 0).lerpVectors(fitSphere.center, sub(b), b.aim);
+  aimAt.lerpVectors(aimA, aimB, t);
+  let dth = b.th - a.th; dth -= Math.round(dth / 360) * 360;                     // the short way round
+  const th = THREE.MathUtils.degToRad(a.th + dth * t) + (calm ? 0 : Math.sin(time * .13) * .018), el = THREE.MathUtils.degToRad(a.el + (b.el - a.el) * t);
+  const zoom = a.zoom + (b.zoom - a.zoom) * t, half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const wide = innerWidth > 900, across = Math.atan(Math.tan(half) * camera.aspect * (wide ? .58 : .96));   // on wide screens the text takes the left of the picture
+  const up = wide ? half : Math.atan(Math.tan(half) * .56);   // on phones the text takes the lower part of the screen
+  const r = fitSphere.radius / Math.sin(Math.min(up, across)) * zoom;
+  camera.position.set(aimAt.x + r * Math.cos(el) * Math.sin(th), aimAt.y + r * Math.sin(el), aimAt.z + r * Math.cos(el) * Math.cos(th));
+  controls.target.copy(aimAt);
+}
+const qTmp = new THREE.Quaternion(), vTmp = V(0, 0, 0);
+function storyFrame(dt, time) {
+  story.u += (story.to - story.u) * (calm ? 1 : 1 - Math.exp(-Math.min(dt, 100) / 130));   // eased toward where the scroll bar is
+  const u = story.u, pos = story.guide.geometry.attributes.position.array;
+  let i = 0, most = 0;
+  for (const s of story.sched.values()) {
+    const e = ease((u - s.x0) / (s.x1 - s.x0)) * (1 - ease((u - s.r0) / (s.r1 - s.r0))), g = s.g, ud = g.userData; s.e = e;
+    qTmp.setFromAxisAngle(s.axis, s.turn * e);
+    g.quaternion.copy(qTmp);
+    g.position.copy(ud.home).addScaledVector(s.dir, STORY.reach * e).add(s.c).sub(vTmp.copy(s.c).applyQuaternion(qTmp));
+    if (ud.fades) {
+      g.visible = e < .985;
+      g.traverse(o => { if (o.isMesh) { const m = o.material; m.transparent = m.userData.t0 || e > .001; m.opacity = (m.userData.op ?? 1) * (1 - .92 * e); } });
+    } else {
+      const a = vTmp.copy(s.c).add(ud.home), b = s.c.clone().applyQuaternion(qTmp).add(g.position), on = e > .03;
+      pos.set(on ? [a.x, a.y, a.z, b.x, b.y, b.z] : [0, 0, 0, 0, 0, 0], i * 6); most = Math.max(most, on ? e : 0);
+    }
+    i++;
+  }
+  story.guide.geometry.attributes.position.needsUpdate = true; story.guide.computeLineDistances();
+  story.guide.material.opacity = .55 * most;
+  flowing = u > 2.7 && story.sched.get("tubing").e < .02;
+  const ringE = story.sched.get("ring").e; for (const [m, i0] of story.glow) m.emissiveIntensity = i0 * (1 - .9 * ringE);   // the ring light dims while it floats, so it does not glare straight at the viewer
+  const stage = STORY.subs.findIndex((ids, k) => u > k + 1.35 && u < k + 2.65);
+  if (stage !== story.stage) { story.stage = stage; focus = new Set(stage < 0 ? [] : STORY.subs[stage]); paint(); }
+  storyCamera(u, time);
+}
+function storyLabels() {                             // after the camera has moved, so the labels sit on the parts in this frame
+  const W = innerWidth, H = innerHeight, cx = W / 2 + (W > 900 ? W * .16 : 0), cy = H / 2 - (W > 900 ? 0 : H * .21), u = story.u;
+  const left = W > 900 ? W * .46 : 8, shown = [];
+  for (const L of story.labels) {
+    const w = ease((u - (L.k + 1.35)) / .25) * (1 - ease((u - (L.k + 2.4)) / .25)), s = story.sched.get(L.id);
+    if (w < .01) { L.tag.style.opacity = 0; L.line.style.opacity = L.dot.style.opacity = 0; continue; }
+    const p = s.c.clone().applyQuaternion(s.g.quaternion).add(s.g.position).project(camera), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H;
+    let dx = x - cx, dy = y - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const tw = L.tag.offsetWidth, th = L.tag.offsetHeight, reach = W > 900 ? 74 : 34;
+    let side = dx < 0 ? -1 : 1, lx = x + dx * reach;
+    if (side > 0 && lx + tw > W - 8) { side = -1; lx = Math.min(x - 24, W - 8); }      // keep the label on the screen, and out of the text
+    if (side < 0 && lx - tw < left) { side = 1; lx = Math.max(x + 24, left); }
+    lx = side > 0 ? Math.min(lx, W - 8 - tw) : Math.max(lx, left + tw);
+    shown.push({ L, w, x, y, lx, ly: y + dy * (W > 900 ? 58 : 30), side, tw, th });
+  }
+  shown.sort((a, b) => a.ly - b.ly);                 // labels that would overlap are moved apart, top to bottom
+  for (let i = 1; i < shown.length; i++) for (let j = 0; j < i; j++) {
+    const a = shown[j], b = shown[i], ax0 = a.side > 0 ? a.lx : a.lx - a.tw, bx0 = b.side > 0 ? b.lx : b.lx - b.tw;
+    if (ax0 < bx0 + b.tw && bx0 < ax0 + a.tw && Math.abs(b.ly - a.ly) < (a.th + b.th) / 2 + 4) b.ly = a.ly + (a.th + b.th) / 2 + 4;
+  }
+  for (const { L, w, x, y, lx, ly, side } of shown) {
+    L.tag.style.opacity = w; L.tag.style.transform = `translate(${lx}px, ${ly}px) translate(${side < 0 ? "-100%" : "0"}, -50%)`;
+    L.line.setAttribute("x1", x); L.line.setAttribute("y1", y); L.line.setAttribute("x2", lx); L.line.setAttribute("y2", ly);
+    L.dot.setAttribute("cx", x); L.dot.setAttribute("cy", y); L.line.style.opacity = L.dot.style.opacity = w;
+  }
+}
+if (EMBED) {
+  buildStory(); controls.enabled = false; controls.autoRotate = false;
+  controls.maxDistance = 2000; camera.far = 2400; camera.updateProjectionMatrix();   // a tall phone screen needs the camera much further back than the free view allows
+  for (const g of parts) g.userData.away = g.userData.awayTo = 0;
+  resize();
+}
+window.payload = {
+  story: STORY, get u() { return story.u; },
+  scrub(p) { story.to = Math.min(1, Math.max(0, p)) * (STORY.cams.length - 1); },                 // scroll mode: how far the section is scrolled, 0 to 1
+  jump(p) { story.to = story.u = Math.min(1, Math.max(0, p)) * (STORY.cams.length - 1); },       // the same, without easing there (a page opened part-way down)
+  step: () => tick(),                                                                             // draw one frame now (for checks while the window is hidden)
+  setActive(on) { if (on) lastFrame = performance.now(); renderer.setAnimationLoop(on ? tick : null); },   // stop drawing while the section is off screen
+  parts, byId, camera, controls, renderer, scene, go, TOUR, composer, ao, bloom, finish, mix, key, meter, tubePaths, setQuality, drawLive, drawLens, openPhoto, closePhoto, get quality() { return quality; }, get budget() { return budget; }, set budget(v) { budget = v; resize(); }, get tracer() { return tracer; }, get photo() { return photo; } };   // handy while this is a draft
+</script>
+</body></html>

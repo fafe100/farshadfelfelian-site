@@ -74,6 +74,25 @@
   </div>
 </div></section>
 
+<section class="px" id="explode" aria-label="The payload, taken apart one subsystem at a time" data-poster="payload/stills/beat-0.jpg" data-stills="payload/stills/beat-{k}.jpg" data-poster-phone="payload/stills/phone-0.jpg" data-stills-phone="payload/stills/phone-{k}.jpg">
+  <div class="stage">
+    <iframe data-src="payload/model.html?embed=scroll" title="3D model of the CLOT-LESS payload, moved by scrolling" tabindex="-1" aria-hidden="true"></iframe>
+    <ol class="rail" aria-hidden="true">
+      <li><i>01</i><span>Structure</span></li><li><i>02</i><span>Fluidics</span></li><li><i>03</i><span>Power</span></li><li><i>04</i><span>Command and data</span></li><li><i>05</i><span>Imaging</span></li>
+    </ol>
+  </div>
+  <div class="beats">
+    <article class="beat"><div class="card"><p class="eyebrow">The layout</p><h2>Inside the experimental platform</h2><p>Everything lives inside a Pelican 0350 case. A Raspberry Pi 5 runs the experiment; the operator drives it over VNC from a laptop mounted on the case lid.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">Architecture</p><h2>Five subsystems</h2><p>The payload divides into five subsystems — structure, fluidics, power, command and data handling, and imaging — described in turn below.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">Subsystem 01</p><h2>Structure and mechanisms</h2><p>The physical frame that has to hold every component in place through repeated 2 g pull-ups and pull-outs, parabola after parabola.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">Subsystem 02</p><h2>Fluidics</h2><p>Two independent fluid paths — one carrying tenecteplase, one carrying saline — feeding eight clot-laden microchannels through individually addressable pinch valves.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">Subsystem 03</p><h2>Power systems</h2><p>Aircraft mains distributed to four dedicated supplies, a 24 V bus for the valves and heaters, and a thermal loop holding the fluids at body temperature.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">Subsystem 04</p><h2>Command and data handling</h2><p>A Raspberry Pi 5 sequencing every valve and pump, reading both pressure sensors over I²C, and timestamping the result — with the operator reduced to two buttons.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">Subsystem 05</p><h2>Imaging</h2><p>A macro optical train recording the microchannels throughout each run, so that fragmentation events visible to the eye can be matched against the pressure trace.</p></div></article>
+    <article class="beat"><div class="card"><p class="eyebrow">How it runs</p><h2>Twenty seconds, two button presses</h2><p>The usable science window is about twenty seconds long and the operator is floating. Everything that can be automated, is.</p><a class="cl-pill cta" href="payload/model.html">Turn the model yourself</a></div></article>
+  </div>
+</section>
+
 <section class="cl-band"><div class="wrap cl-col">
   <p class="cl-eyebrow"><i></i>Project goals</p><h2 class="cl-h2">What we set out to do.</h2>
   <div class="cl-goals four">
@@ -129,6 +148,7 @@
   <a class="cl-textlink" href="https://clotless.ca/partners">What each partner contributed →</a>
   <div class="cl-end"><p>Project update: October 2026 · Images courtesy of Team CLOT-LESS.</p><p><a href="https://clotless.ca/">The full project at clotless.ca ↗</a></p></div>
 </div></section>
+<script src="js/explode.js"></script>
 </main>
 <footer class="contact" id="contact">
   <div class="wrap">

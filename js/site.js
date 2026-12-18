@@ -12,7 +12,7 @@ if (toggle) toggle.addEventListener("click", () => {
 });
 
 // Section parts rise in once as they enter
-const parts = document.querySelectorAll("main h2, main .lead, main .intro p, main .prose, main .tiles a, main .proj, main figure, main .facts div, main .steps div, main .points, .pager a, .contact h2, .contact p, .contact .btns");
+const parts = [...document.querySelectorAll("main h2, main .lead, main .intro p, main .prose, main .tiles a, main .proj, main figure, main .facts div, main .steps div, main .points, .pager a, .contact h2, .contact p, .contact .btns")].filter(el => !el.closest("#explode"));   // the scroll story moves its own text
 parts.forEach(el => {
   el.classList.add("reveal");
   el.style.setProperty("--i", Math.min(6, [...el.parentElement.children].indexOf(el)));

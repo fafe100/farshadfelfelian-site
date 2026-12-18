@@ -279,3 +279,35 @@
   .cl-row { flex-direction: column; }
   .cl-row > div { flex: none !important; width: 100%; }
 }
+
+/* ---- Clot-Less: the payload pulled apart by scrolling (markup in themed.py, script in js/explode.js, model in payload/) ---- */
+#explode { position: relative; color: var(--muted); }
+#explode .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+#explode iframe, #explode .still { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; transition: opacity .8s ease; }
+#explode iframe { opacity: 0; }
+#explode .still { object-fit: cover; }
+#explode.ready iframe { opacity: 1; }
+#explode.ready .still.poster { opacity: 0; }
+#explode .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(16,24,32,.88) 0%, rgba(16,24,32,.55) 26%, rgba(16,24,32,0) 46%), linear-gradient(0deg, #101820 0%, rgba(16,24,32,0) 16%), linear-gradient(180deg, #101820 0%, rgba(16,24,32,0) 14%); }
+#explode .rail { position: absolute; left: max(var(--gutter), calc((100vw - 1180px) / 2 + var(--gutter))); bottom: 36px; margin: 0; padding: 0; list-style: none; display: flex; gap: 6px; z-index: 2; }
+#explode .rail li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px; border: 1px solid transparent; color: #a1aeb8; transition: color .35s, background .35s, border-color .35s; }
+#explode .rail i { font-style: normal; font-variant-numeric: tabular-nums; color: var(--cl-accent); }
+#explode .rail span { display: none; }
+#explode .rail li.on { color: #fafafa; background: #22303c; border-color: rgba(250,190,180,.35); }
+#explode .rail li.on span { display: inline; }
+#explode .beats { position: relative; margin-top: -100vh; margin-top: -100svh; z-index: 1; pointer-events: none; }
+#explode .beat { height: 100vh; height: 100svh; display: flex; align-items: center; --on: 0; }
+#explode .card { pointer-events: auto; width: min(400px, 38vw); margin-left: max(var(--gutter), calc((100vw - 1180px) / 2 + var(--gutter))); opacity: calc(.12 + .88 * var(--on)); }
+#explode .eyebrow { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--cl-accent); }
+#explode .eyebrow::before { content: ""; width: 14px; height: 2px; background: var(--cl-signal); }
+#explode h2 { font-size: clamp(28px, 3.2vw, 40px); font-weight: 700; letter-spacing: -.03em; line-height: 1.08; color: #fafafa; margin-top: 14px; }
+#explode .card p:not(.eyebrow) { margin-top: 14px; font-size: 17px; line-height: 1.6; }
+#explode .cta { margin-top: 22px; }
+@media (max-width: 900px) {
+  #explode .stage::after { background: linear-gradient(0deg, rgba(16,24,32,.97) 0%, rgba(16,24,32,.82) 30%, rgba(16,24,32,0) 52%), linear-gradient(180deg, #101820 0%, rgba(16,24,32,0) 10%); }
+  #explode .rail { display: none; }
+  #explode .beat { align-items: flex-end; padding-bottom: 7vh; }
+  #explode .card { width: auto; margin: 0 22px; }
+  #explode h2 { font-size: 27px; }
+  #explode .card p:not(.eyebrow) { font-size: 16px; }
+}
