@@ -1206,7 +1206,7 @@ const glass = [...mats.values()].filter(m => m.userData.kind === "glass");
 let quality = -1;
 function setQuality(q) {                            // 2 full, 1 plain, 0 light
   if (q === quality) return; quality = q;
-  for (const m of glass) { const on = q > 0; m.transmission = on ? 1 : 0; m.transparent = m.userData.t0 = !on; m.opacity = m.userData.op = on ? 1 : .34; m.needsUpdate = true; }
+  for (const m of glass) { const on = q > 0 && !EMBED; m.transmission = on ? 1 : 0; m.transparent = m.userData.t0 = !on; m.opacity = m.userData.op = on ? 1 : .34; m.needsUpdate = true; }
   renderer.shadowMap.enabled = q > 0; key.castShadow = q > 0; renderer.shadowMap.needsUpdate = true;
   for (const m of mats.values()) m.needsUpdate = true; floor.material.needsUpdate = true;
   resize();
@@ -1214,7 +1214,7 @@ function setQuality(q) {                            // 2 full, 1 plain, 0 light
 let budget = 3.4e6;                                 // pixels drawn per frame at full quality: a large window is drawn a little softer, never slower
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const pr = quality > 1 ? Math.max(1, Math.min(devicePixelRatio, EMBED ? 1.5 : 2, Math.sqrt(budget / (w * h)))) : Math.min(devicePixelRatio, quality > 0 ? 1.5 : 1);
+  const pr = quality > 1 ? Math.max(1, Math.min(devicePixelRatio, EMBED ? 1.65 : 2, Math.sqrt(budget / (w * h)))) : Math.min(devicePixelRatio, quality > 0 ? 1.5 : 1);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   composer.setPixelRatio(pr); composer.setSize(w, h);
   ao.setSize(Math.ceil(w * pr / 2), Math.ceil(h * pr / 2));     // contact shading at half size: a quarter of the cost, and it is soft anyway
@@ -1285,7 +1285,7 @@ let lastFrame = performance.now();
 const tick = () => {
   const time = clock.getElapsedTime(), now = performance.now(), dt = now - lastFrame; lastFrame = now;
   if (!photo && (dt < 120 || (dt < 400 && document.hasFocus()))) { meter.ms += (dt - meter.ms) * .05; meter.fps = 1000 / meter.ms; meter.slow = meter.ms > 30 ? meter.slow + 1 : 0; }   // a window in the background is slowed by the browser, which is not the same as a slow machine
-  if (meter.slow > 90 && quality > 0 && !document.hidden) {     // too slow here: first draw fewer pixels, then drop the effects
+  if (meter.slow > 90 && quality > 0 && !document.hidden && time > 5) {   // not in the first seconds, while the page is still loading     // too slow here: first draw fewer pixels, then drop the effects
     meter.slow = 0; meter.ms = 16;
     if (quality > 1 && budget > 1.6e6) { budget *= .72; resize(); } else setQuality(quality - 1);
   }
@@ -1355,9 +1355,17 @@ function buildStory() {
   });
   story.homeBox = new Map(parts.map(g => [g, new THREE.Box3().setFromObject(g)]));
   for (const s of story.sched.values()) if (s.g.userData.fades) {
-    s.x1 = s.x0 + .2; s.r1 = s.r0 + .2;              // a quick fade, so the in-between moment is brief
-    const ms = new Set(); s.g.traverse(o => { if (o.isMesh) ms.add(o.material); });
-    s.fadeMats = [...ms].map(m => { m.transparent = false; m.alphaHash = true; m.depthWrite = true; m.needsUpdate = true; return [m, 1]; });
+    s.x1 = s.x0 + .3; s.r1 = s.r0 + .3;              // a short, smooth fade
+    // A clean fade: first every fading surface writes only its depth (an invisible copy), then the part is drawn see-through on
+    // top, so only its front-most surface shows. It fades as one solid object: no dotted dissolve, no overlapping ghost lines.
+    const meshes = [], ms = new Set(); s.g.traverse(o => { if (o.isMesh) { meshes.push(o); ms.add(o.material); } });
+    const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true });
+    s.pres = meshes.map(o => {
+      o.renderOrder = 2;
+      const pre = new THREE.Mesh(o.geometry, depthOnly); pre.position.copy(o.position); pre.quaternion.copy(o.quaternion); pre.scale.copy(o.scale);
+      pre.renderOrder = 1; pre.castShadow = pre.receiveShadow = false; pre.visible = false; o.parent.add(pre); return pre;
+    });
+    s.fadeMats = [...ms].map(m => { m.alphaHash = false; m.transparent = true; m.depthWrite = true; m.needsUpdate = true; return [m, m.userData.op ?? 1]; });
   }
   buildFraming();
   story.glow = [...mats.values()].filter(m => m.userData.glow && m.emissiveIntensity > 2).map(m => [m, m.emissiveIntensity]);   // the ring light's lit face
@@ -1425,9 +1433,10 @@ function storyFrame(dt, time) {
     qTmp.setFromAxisAngle(s.axis, s.turn * e);
     g.quaternion.copy(qTmp);
     g.position.copy(ud.home).addScaledVector(s.dir, STORY.reach * e).add(s.c).sub(vTmp.copy(s.c).applyQuaternion(qTmp));
-    if (ud.fades) {                                   // fades where it is, by alpha hashing: no sorting, so no ghost outlines
-      g.position.copy(ud.home); g.quaternion.identity(); g.visible = e < .99;
+    if (ud.fades) {                                   // fades where it is, smoothly (see the depth copies made in buildStory)
+      g.position.copy(ud.home); g.quaternion.identity(); g.visible = e < .995;
       for (const [m, op] of s.fadeMats) m.opacity = op * (1 - e);
+      for (const pre of s.pres) pre.visible = e > .001;
     } else {
       const a = vTmp.copy(s.c).add(ud.home), b = s.c.clone().applyQuaternion(qTmp).add(g.position), on = e > .03;
       pos.set(on ? [a.x, a.y, a.z, b.x, b.y, b.z] : [0, 0, 0, 0, 0, 0], i * 6); most = Math.max(most, on ? e : 0);
@@ -1471,8 +1480,11 @@ function storyLabels() {                             // after the camera has mov
 if (EMBED) {
   buildStory(); controls.enabled = false; controls.autoRotate = false;
   controls.maxDistance = 2000; camera.far = 2400; camera.updateProjectionMatrix();
+  // Clear parts: no light-bending glass pass in scroll mode (it produced the odd bad frame, flashing black outlines on the
+  // channel plate). They are plain see-through plastic instead, drawn in a fixed order and without depth, so nothing can pop.
+  let ord = 10; scene.traverse(o => { if (o.isMesh && o.material.userData.kind === "glass") { o.material.depthWrite = false; o.material.needsUpdate = true; o.renderOrder = ord++; } });
   for (const m of walls) { m.transparent = false; m.opacity = 1; m.userData.op = 1; m.userData.t0 = false; m.needsUpdate = true; }   // solid tubes: see-through ones overlapped in the wrong order
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap; key.shadow.mapSize.set(1024, 1024); bloom.enabled = false; budget = 1.9e6;   // no glow pass (it flared on the ring light and cost a third of the frame); fewer pixels: steady 60 fps
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; key.shadow.mapSize.set(1024, 1024); bloom.enabled = false; budget = 4.2e6;   // no glow pass (it flared on the ring light and cost a third of the frame); fewer pixels: steady 60 fps
   key.shadow.bias = -.0006; if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
   for (const m of mats.values()) m.needsUpdate = true; floor.material.needsUpdate = true;
   finish.uniforms.grain.value = 0; finish.uniforms.fringe.value = 0;   // a tall phone screen needs the camera much further back than the free view allows
