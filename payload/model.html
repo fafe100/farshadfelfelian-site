@@ -180,6 +180,9 @@ function mat(g, color, o = {}) {
   mats.set(key, m); return m;
 }
 function add(g, geo, m, x = 0, y = 0, z = 0) {
+  // Turned rings and open-ended cylinders are hollow shells: drawn one-sided, you could see through their open edges to whatever
+  // is behind (the camera's lens showed it). On the camera and the ring light they are drawn on both sides.
+  if ((g.userData.id === "camera" || g.userData.id === "ring") && (geo.type === "LatheGeometry" || (geo.parameters && geo.parameters.openEnded)) && m.userData.kind !== "glass") m.side = THREE.DoubleSide;   // only the big turned shells: elsewhere the open edges are too small to see, and drawing both sides costs time
   const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.userData.part = g; g.add(mesh); pickables.push(mesh);
   if (geo.userData.path) tubePaths.push({ id: g.userData.id, path: geo.userData.path, r: geo.userData.r, at: V(x, y, z).add(g.userData.home) });
   return mesh;
@@ -244,7 +247,7 @@ function core(pts, r, d0) {                         // the liquid inside one tub
   return [along(new THREE.TubeGeometry(c, Math.round(THREE.MathUtils.clamp(len * 2, 12, 260)), r * .58, 6, false), d0, len), d0 + len];
 }
 const walls = [];                                   // the beige tube walls: they turn more see-through while the fluid is shown moving
-const wallOf = g => { const m = mat(g, BEIGE, { roughness: .45, transparent: true, opacity: .86 }); if (!walls.includes(m)) walls.push(m); return m; };
+const wallOf = g => { const m = mat(g, BEIGE, { roughness: .45 }); if (!walls.includes(m)) walls.push(m); return m; };   // solid: see-through tubing overlapped in the wrong order
 const WHITE = 0xf1f0ea, BLACK = 0x17181a, STEEL = { roughness: .24, metalness: 1 }, BEIGE = 0xe3d3a6;
 
 // Layout, seen from above. x runs from the channel panel (-) to the motors (+); z runs from the far side (-) to the
@@ -602,6 +605,7 @@ const cam = part("camera", "Camera", "Films the channels at a high frame rate to
 
   // the lens, from the mount forward
   const R = 3.72;
+  add(cam, K(cylZ(3.56, 5.5), 0, 0, -2.95), mat(cam, 0x0c0d0e, { roughness: .8 }));   // a solid core inside the rings, so the lens is never hollow
   add(cam, K(lathe([[3, 0], [3.3, .02], [3.3, .3]])), silver);
   add(cam, K(lathe([[3.3, .3], [3.36, .34], [3.62, 1.2], [R, 1.36], [R, 2.5], [3.6, 2.56], [3.6, 2.64]])), satin);   // rear barrel, with the switches on its left side
   add(cam, K(ring3(ribbed(R, 1.84, 100, .05), 3.56)), rubber);                         // focus ring, finely ribbed
@@ -1210,14 +1214,14 @@ function setQuality(q) {                            // 2 full, 1 plain, 0 light
 let budget = 3.4e6;                                 // pixels drawn per frame at full quality: a large window is drawn a little softer, never slower
 function resize() {
   const w = innerWidth, h = innerHeight;
-  const pr = quality > 1 ? Math.max(1, Math.min(devicePixelRatio, 2, Math.sqrt(budget / (w * h)))) : Math.min(devicePixelRatio, quality > 0 ? 1.5 : 1);
+  const pr = quality > 1 ? Math.max(1, Math.min(devicePixelRatio, EMBED ? 1.5 : 2, Math.sqrt(budget / (w * h)))) : Math.min(devicePixelRatio, quality > 0 ? 1.5 : 1);
   renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
   composer.setPixelRatio(pr); composer.setSize(w, h);
   ao.setSize(Math.ceil(w * pr / 2), Math.ceil(h * pr / 2));     // contact shading at half size: a quarter of the cost, and it is soft anyway
   camera.aspect = w / h;
   if (EMBED) camera.setViewOffset(w, h, w > 900 ? -w * .16 : 0, w > 900 ? 0 : h * .21, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
-  finish.uniforms.px.value.set(1 / (w * pr), 1 / (h * pr)); finish.uniforms.blur.value = calm ? 0 : 310 * h * pr / 1720;
+  finish.uniforms.px.value.set(1 / (w * pr), 1 / (h * pr)); finish.uniforms.blur.value = calm || EMBED ? 0 : 310 * h * pr / 1720;
 }
 addEventListener("resize", resize);
 const glassMeshes = []; scene.traverse(o => { if (o.isMesh && o.material.userData.kind === "glass") glassMeshes.push(o); });
@@ -1297,14 +1301,14 @@ const tick = () => {
   const show = flowing && apart < .02 && !calm && !photo;
   if (show) { flowT += Math.min(dt, 100) / 1000; pulse.offset.x = -(flowT * SPEED / PERIOD) % 1; movePushers(flowT); }
   see += ((flowing ? 1 : 0) - see) * (calm ? 1 : .05);        // tube walls clear a little while the fluid is shown moving
-  for (const m of walls) { m.userData.op = .86 - .36 * see; if (apart < .001) m.opacity = m.userData.op; }
+  // the tube walls stay solid (they used to turn see-through while the fluid ran)
   if (EMBED) storyFrame(dt, time);
-  controls.update(); frame++; if (frame % 2 === 0) renderer.shadowMap.needsUpdate = true;
+  controls.update(); frame++; if (EMBED || frame % 2 === 0) renderer.shadowMap.needsUpdate = true;   // scroll mode: fresh shadows every frame, so they never step
   if (EMBED) storyLabels();
   finish.uniforms.time.value = time;
   focusAt += (camera.position.distanceTo(controls.target) - focusAt) * (calm ? 1 : .07); finish.uniforms.focus.value = focusAt;   // the focus follows the point being looked at, a moment behind
   if (photo) return tracePhoto();
-  if (quality > 0 && frame % 4 === 0) drawLens();
+  if (quality > 0 && frame % 4 === 0 && !(EMBED && (Math.abs(story.to - story.u) > .002 || frame % 16))) drawLens();   // scroll mode: the camera's screen updates only when the scroll has settled
   drawLive();
 };
 renderer.setAnimationLoop(tick);
@@ -1349,6 +1353,13 @@ function buildStory() {
     const b = new THREE.Box3(); for (const id of ids) if (!byId[id].userData.fades) b.union(new THREE.Box3().setFromObject(byId[id]));
     return b.getCenter(V(0, 0, 0));
   });
+  story.homeBox = new Map(parts.map(g => [g, new THREE.Box3().setFromObject(g)]));
+  for (const s of story.sched.values()) if (s.g.userData.fades) {
+    s.x1 = s.x0 + .2; s.r1 = s.r0 + .2;              // a quick fade, so the in-between moment is brief
+    const ms = new Set(); s.g.traverse(o => { if (o.isMesh) ms.add(o.material); });
+    s.fadeMats = [...ms].map(m => { m.transparent = false; m.alphaHash = true; m.depthWrite = true; m.needsUpdate = true; return [m, 1]; });
+  }
+  buildFraming();
   story.glow = [...mats.values()].filter(m => m.userData.glow && m.emissiveIntensity > 2).map(m => [m, m.emissiveIntensity]);   // the ring light's lit face
   // the callouts: a dot on the part, a thin line, and its name
   const layer = document.createElement("div"); layer.id = "callouts"; layer.setAttribute("aria-hidden", "true");
@@ -1366,20 +1377,40 @@ function buildStory() {
   story.guide = new THREE.LineSegments(geo, new THREE.LineDashedMaterial({ color: 0xfabeb4, dashSize: .7, gapSize: .55, transparent: true, opacity: 0, depthWrite: false }));
   story.guide.frustumCulled = false; scene.add(story.guide);
 }
-const fitBox = new THREE.Box3(), partBox = new THREE.Box3(), fitSphere = new THREE.Sphere(), aimAt = V(0, 0, 0);
+const schedE = (s, u) => ease((u - s.x0) / (s.x1 - s.x0)) * (1 - ease((u - s.r0) / (s.r1 - s.r0)));
+// The framing is worked out once, at fine steps along the whole story, then smoothed. Re-fitting the camera to the moving parts
+// every frame made the picture hop whenever a part crossed a threshold; a fixed, smooth path cannot.
+function buildFraming() {
+  const box = new THREE.Box3(), part = new THREE.Box3(), off = V(0, 0, 0), N = (STORY.cams.length - 1) * 20, raw = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / 20; box.makeEmpty();
+    for (const g of parts) {
+      const s = story.sched.get(g.userData.id), hb = story.homeBox.get(g);
+      if (!s) { box.union(hb); continue; }
+      const e = schedE(s, u); if (g.userData.fades) { if (e < .5) box.union(hb); continue; }
+      box.union(part.copy(hb).translate(off.copy(s.dir).multiplyScalar(STORY.reach * e)));
+    }
+    const sp = box.getBoundingSphere(new THREE.Sphere()); raw.push([sp.center.x, sp.center.y, sp.center.z, sp.radius]);
+  }
+  story.frame = raw.map((_, i) => {                  // a gentle moving average (about a third of a beat each side)
+    const acc = [0, 0, 0, 0]; let w = 0;
+    for (let j = -7; j <= 7; j++) { const r = raw[Math.min(N, Math.max(0, i + j))], k = Math.exp(-(j * j) / 18); for (let c = 0; c < 4; c++) acc[c] += r[c] * k; w += k; }
+    return acc.map(v => v / w);
+  });
+}
+const fitSphere = new THREE.Sphere(), aimAt = V(0, 0, 0);
 function storyCamera(u, time) {
   const k = Math.min(STORY.cams.length - 2, Math.floor(u)), t = ease(u - k), a = STORY.cams[k], b = STORY.cams[k + 1];
-  fitBox.makeEmpty();                                // everything showing, where it is in this frame
-  for (const g of parts) { const s = story.sched.get(g.userData.id); if (g.userData.fades && s && s.e > .3) continue; fitBox.union(partBox.setFromObject(g)); }
-  fitBox.getBoundingSphere(fitSphere);
+  const f = Math.min(story.frame.length - 1.001, Math.max(0, u * 20)), i = Math.floor(f), fr = f - i, A = story.frame[i], B = story.frame[i + 1];
+  fitSphere.center.set(A[0] + (B[0] - A[0]) * fr, A[1] + (B[1] - A[1]) * fr, A[2] + (B[2] - A[2]) * fr); fitSphere.radius = A[3] + (B[3] - A[3]) * fr;
   const sub = s => { const k2 = STORY.cams.indexOf(s) - 2; return k2 >= 0 && k2 < STORY.subs.length ? story.homes[k2] : fitSphere.center; };
   const aimA = V(0, 0, 0).lerpVectors(fitSphere.center, sub(a), a.aim), aimB = V(0, 0, 0).lerpVectors(fitSphere.center, sub(b), b.aim);
   aimAt.lerpVectors(aimA, aimB, t);
-  let dth = b.th - a.th; dth -= Math.round(dth / 360) * 360;                     // the short way round
-  const th = THREE.MathUtils.degToRad(a.th + dth * t) + (calm ? 0 : Math.sin(time * .13) * .018), el = THREE.MathUtils.degToRad(a.el + (b.el - a.el) * t);
+  let dth = b.th - a.th; dth -= Math.round(dth / 360) * 360;
+  const th = THREE.MathUtils.degToRad(a.th + dth * t), el = THREE.MathUtils.degToRad(a.el + (b.el - a.el) * t);
   const zoom = a.zoom + (b.zoom - a.zoom) * t, half = THREE.MathUtils.degToRad(camera.fov / 2);
-  const wide = innerWidth > 900, across = Math.atan(Math.tan(half) * camera.aspect * (wide ? .58 : .96));   // on wide screens the text takes the left of the picture
-  const up = wide ? half : Math.atan(Math.tan(half) * .56);   // on phones the text takes the lower part of the screen
+  const wide = innerWidth > 900, across = Math.atan(Math.tan(half) * camera.aspect * (wide ? .58 : .96));
+  const up = wide ? half : Math.atan(Math.tan(half) * .56);
   const r = fitSphere.radius / Math.sin(Math.min(up, across)) * zoom;
   camera.position.set(aimAt.x + r * Math.cos(el) * Math.sin(th), aimAt.y + r * Math.sin(el), aimAt.z + r * Math.cos(el) * Math.cos(th));
   controls.target.copy(aimAt);
@@ -1390,13 +1421,13 @@ function storyFrame(dt, time) {
   const u = story.u, pos = story.guide.geometry.attributes.position.array;
   let i = 0, most = 0;
   for (const s of story.sched.values()) {
-    const e = ease((u - s.x0) / (s.x1 - s.x0)) * (1 - ease((u - s.r0) / (s.r1 - s.r0))), g = s.g, ud = g.userData; s.e = e;
+    const e = schedE(s, u), g = s.g, ud = g.userData; s.e = e;
     qTmp.setFromAxisAngle(s.axis, s.turn * e);
     g.quaternion.copy(qTmp);
     g.position.copy(ud.home).addScaledVector(s.dir, STORY.reach * e).add(s.c).sub(vTmp.copy(s.c).applyQuaternion(qTmp));
-    if (ud.fades) {
-      g.visible = e < .985;
-      g.traverse(o => { if (o.isMesh) { const m = o.material; m.transparent = m.userData.t0 || e > .001; m.opacity = (m.userData.op ?? 1) * (1 - .92 * e); } });
+    if (ud.fades) {                                   // fades where it is, by alpha hashing: no sorting, so no ghost outlines
+      g.position.copy(ud.home); g.quaternion.identity(); g.visible = e < .99;
+      for (const [m, op] of s.fadeMats) m.opacity = op * (1 - e);
     } else {
       const a = vTmp.copy(s.c).add(ud.home), b = s.c.clone().applyQuaternion(qTmp).add(g.position), on = e > .03;
       pos.set(on ? [a.x, a.y, a.z, b.x, b.y, b.z] : [0, 0, 0, 0, 0, 0], i * 6); most = Math.max(most, on ? e : 0);
@@ -1408,7 +1439,7 @@ function storyFrame(dt, time) {
   flowing = u > 2.7 && story.sched.get("tubing").e < .02;
   const ringE = story.sched.get("ring").e; for (const [m, i0] of story.glow) m.emissiveIntensity = i0 * (1 - .9 * ringE);   // the ring light dims while it floats, so it does not glare straight at the viewer
   const stage = STORY.subs.findIndex((ids, k) => u > k + 1.35 && u < k + 2.65);
-  if (stage !== story.stage) { story.stage = stage; focus = new Set(stage < 0 ? [] : STORY.subs[stage]); paint(); }
+  story.stage = stage;                               // no highlight glow: a whole group brightening at once read as a flash
   storyCamera(u, time);
 }
 function storyLabels() {                             // after the camera has moved, so the labels sit on the parts in this frame
@@ -1439,7 +1470,12 @@ function storyLabels() {                             // after the camera has mov
 }
 if (EMBED) {
   buildStory(); controls.enabled = false; controls.autoRotate = false;
-  controls.maxDistance = 2000; camera.far = 2400; camera.updateProjectionMatrix();   // a tall phone screen needs the camera much further back than the free view allows
+  controls.maxDistance = 2000; camera.far = 2400; camera.updateProjectionMatrix();
+  for (const m of walls) { m.transparent = false; m.opacity = 1; m.userData.op = 1; m.userData.t0 = false; m.needsUpdate = true; }   // solid tubes: see-through ones overlapped in the wrong order
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; key.shadow.mapSize.set(1024, 1024); bloom.enabled = false; budget = 1.9e6;   // no glow pass (it flared on the ring light and cost a third of the frame); fewer pixels: steady 60 fps
+  key.shadow.bias = -.0006; if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+  for (const m of mats.values()) m.needsUpdate = true; floor.material.needsUpdate = true;
+  finish.uniforms.grain.value = 0; finish.uniforms.fringe.value = 0;   // a tall phone screen needs the camera much further back than the free view allows
   for (const g of parts) g.userData.away = g.userData.awayTo = 0;
   resize();
 }
