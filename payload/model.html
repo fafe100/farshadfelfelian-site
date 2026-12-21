@@ -1325,7 +1325,7 @@ const STORY = {
   // the subsystem being put back. The distance itself is worked out every frame, so nothing is cut off on any screen shape.
   cams: [
     { th: 44, el: 21, zoom: .9, aim: 0 },            // 0 the payload, assembled
-    { th: 38, el: 27, zoom: 1, aim: 0 },             // 1 every part pulled apart
+    { th: 38, el: 27, zoom: .93, aim: 0 },             // 1 every part pulled apart
     { th: 28, el: 30, zoom: .86, aim: .35 },         // 2 structure
     { th: 14, el: 40, zoom: .8, aim: .45 },          // 3 fluidics
     { th: 68, el: 25, zoom: .8, aim: .45 },          // 4 power
@@ -1336,8 +1336,8 @@ const STORY = {
   subs: [["tower", "channels", "valves"], ["pump", "motors", "threeway", "stopcocks", "bags", "tubing"], ["power", "bus", "wiring"], ["pi", "relay", "pressure", "accel"], ["camera", "ring"]],
   order: ["wiring", "tubing", "motors", "pump", "camera", "ring", "accel", "pi", "relay", "bus", "tower", "stopcocks", "channels", "pressure", "bags", "valves", "threeway", "power"],   // the order the parts lift off
   reach: 1.3,                                        // how much further than the Pull apart slider the parts travel
-  along: { camera: [11, 4, 2.5] },                   // parts that leave along their own line instead: the camera slides back off the end of its lens axis
-  tumble: ["motors", "camera", "ring", "accel", "pi", "relay", "bus", "stopcocks", "pressure", "bags", "threeway", "power"],   // small parts turn a little as they float
+  along: { camera: [11, 4, 2.5], ring: [-2, 13, 0], tubing: [0, 6.5, 1.5], wiring: [0, 9.5, 5] },                   // parts that leave along their own line instead: the camera slides back off the end of its lens axis
+  tumble: ["motors", "camera", "accel", "pi", "relay", "bus", "stopcocks", "pressure", "bags", "threeway", "power"],   // small parts turn a little as they float
 };
 const ease = t => (t = Math.min(1, Math.max(0, t)), t * t * t * (t * (6 * t - 15) + 10));
 const story = { u: 0, to: 0, stage: -1, sched: new Map(), labels: [], guide: null, homes: [], glow: [] };
@@ -1348,7 +1348,7 @@ function buildStory() {
     const axis = V(spin() - .5, spin() - .5, spin() - .5).normalize(), turn = STORY.tumble.includes(id) ? (spin() < .5 ? -1 : 1) * (.16 + spin() * .12) : 0;
     story.sched.set(id, { g, c, axis, turn, dir: STORY.along[id] ? V(...STORY.along[id]) : g.userData.out, x0: .2 + i * .03, x1: .65 + i * .03, r0: 9, r1: 10, e: 0 });
   });
-  STORY.subs.forEach((ids, k) => ids.forEach((id, j) => { const s = story.sched.get(id); s.r0 = k + 1.4 + j * .06; s.r1 = s.r0 + .55; }));
+  STORY.subs.forEach((ids, k) => ids.forEach((id, j) => { const s = story.sched.get(id); s.r0 = k + 1.3 + j * .04; s.r1 = s.r0 + .5; }));   // every part of a subsystem is home by the time its card is centred
   story.homes = STORY.subs.map(ids => {               // where each subsystem sits once it is back in place
     const b = new THREE.Box3(); for (const id of ids) if (!byId[id].userData.fades) b.union(new THREE.Box3().setFromObject(byId[id]));
     return b.getCenter(V(0, 0, 0));
@@ -1396,6 +1396,7 @@ function buildFraming() {
       const s = story.sched.get(g.userData.id), hb = story.homeBox.get(g);
       if (!s) { box.union(hb); continue; }
       const e = schedE(s, u); if (g.userData.fades) { if (e < .5) box.union(hb); continue; }
+      if (g.userData.id === "tubing" || g.userData.id === "wiring") { box.union(hb); continue; }   // thin lines through everything: framed where they sit, so lifting them does not shrink the picture
       box.union(part.copy(hb).translate(off.copy(s.dir).multiplyScalar(STORY.reach * e)));
     }
     const sp = box.getBoundingSphere(new THREE.Sphere()); raw.push([sp.center.x, sp.center.y, sp.center.z, sp.radius]);
@@ -1455,7 +1456,7 @@ function storyLabels() {                             // after the camera has mov
   const W = innerWidth, H = innerHeight, cx = W / 2 + (W > 900 ? W * .16 : 0), cy = H / 2 - (W > 900 ? 0 : H * .21), u = story.u;
   const left = W > 900 ? W * .46 : 8, shown = [];
   for (const L of story.labels) {
-    const w = ease((u - (L.k + 1.35)) / .25) * (1 - ease((u - (L.k + 2.4)) / .25)), s = story.sched.get(L.id);
+    const w = ease((u - (L.k + 1.5)) / .25) * (1 - ease((u - (L.k + 2.2)) / .2)), s = story.sched.get(L.id);
     if (w < .01) { L.tag.style.opacity = 0; L.line.style.opacity = L.dot.style.opacity = 0; continue; }
     const p = s.c.clone().applyQuaternion(s.g.quaternion).add(s.g.position).project(camera), x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H;
     let dx = x - cx, dy = y - cy; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
@@ -1478,6 +1479,9 @@ function storyLabels() {                             // after the camera has mov
   }
 }
 if (EMBED) {
+  // Scroll mode: nothing fades. The tubing and the wiring stay solid and lift off like every other part (half see-through
+  // tubes and wires over the model read as the model falling apart).
+  for (const id of ["tubing", "wiring"]) { const g = byId[id]; g.userData.fades = false; g.traverse(o => { if (o.isMesh && (o.material.userData.op ?? 1) >= 1 && o.material.userData.kind !== "glass" && !o.material.userData.flat) { o.material.transparent = o.material.userData.t0 = false; o.material.opacity = 1; o.material.needsUpdate = true; } }); }
   buildStory(); controls.enabled = false; controls.autoRotate = false;
   controls.maxDistance = 2000; camera.far = 2400; camera.updateProjectionMatrix();
   // Clear parts: no light-bending glass pass in scroll mode (it produced the odd bad frame, flashing black outlines on the
