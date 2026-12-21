@@ -11,7 +11,7 @@ const picture = (src, cls) => { const img = document.createElement("img"); img.c
 function update() {
   const p = progress(), u = p * LAST;
   const r = sec.getBoundingClientRect(), vh = innerHeight;   // the model fades in as the section arrives and is gone before the next section shows
-  stage.style.setProperty("--vis", Math.min(1, Math.max(0, 1 - r.top / (vh * .5)), Math.max(0, (r.bottom - vh * .55) / (vh * .4))).toFixed(3));
+  stage.style.setProperty("--vis", Math.min(1, Math.max(0, (1 - r.top / vh) * 1.6), Math.max(0, (r.bottom - vh * .55) / (vh * .4))).toFixed(3));
   if (P) P.scrub(p);
   if (still) { const k = Math.round(u); if (still.dataset.k !== String(k)) { still.dataset.k = k; still.src = pick("stills").replace("{k}", k); } }
   beats.forEach((b, k) => b.style.setProperty("--on", Math.max(0, 1 - Math.abs(u - k) * 1.5).toFixed(3)));
@@ -31,15 +31,20 @@ if (lite) {                                          // the model can't run here
   frame.addEventListener("load", () => {
     const w = frame.contentWindow; if (!frame.getAttribute("src")) return;
     (function wait(n = 0) {
-      if (w.payload && w.payload.scrub) { P = w.payload; P.jump(progress()); P.setActive(near); sec.classList.add("ready"); update(); }
+      if (w.payload && w.payload.scrub) {             // draw two frames now, off screen, so the shaders are built before the visitor arrives
+        P = w.payload; P.jump(progress()); try { P.step(); P.step(); } catch (e) {}
+        P.setActive(near); requestAnimationFrame(() => { sec.classList.add("ready"); update(); });
+      }
       else if (n < 200) setTimeout(() => wait(n + 1), 100);
     })();
   });
-  new IntersectionObserver(([e], io) => {           // start loading the model when the section comes within 1.5 screens
-    if (!e.isIntersecting) return; io.disconnect();
-    const pass = new URLSearchParams(location.search).get("still") === "1" ? "&still=1" : "";
-    frame.src = frame.dataset.src + pass;
-  }, { rootMargin: "150% 0px" }).observe(sec);
+  // The model loads as soon as the page itself has finished loading (it used to wait until the section was near, and was still
+  // loading when the visitor got there). Scrolling close to the section first starts it at once.
+  let asked = false;
+  const start = () => { if (asked) return; asked = true; frame.src = frame.dataset.src + (new URLSearchParams(location.search).get("still") === "1" ? "&still=1" : ""); };
+  const soon = () => (window.requestIdleCallback ? requestIdleCallback(start, { timeout: 1200 }) : setTimeout(start, 300));
+  if (document.readyState === "complete") soon(); else addEventListener("load", soon, { once: true });
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); start(); } }, { rootMargin: "250% 0px" }).observe(sec);
   new IntersectionObserver(([e]) => { near = e.isIntersecting; if (P) P.setActive(near); }, { rootMargin: "300px 0px" }).observe(sec);
 }
 update();

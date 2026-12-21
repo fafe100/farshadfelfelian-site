@@ -552,7 +552,7 @@ const ring = part("ring", "Ring light", "Lights the channels evenly. The camera 
 // the way the bench photos show it: lens toward the channels, grip down, top toward the panel, cage base plate facing the HINGES SIDE.
 const FX = 9.2, TZ = 2.55;                          // where the lens mount is along the plate; where the electronics panel stands across it
 const lensCam = new THREE.PerspectiveCamera(32, 1.5, 1, 70), lensView = new THREE.WebGLRenderTarget(480, 320);
-let lensScreen = null;
+let lensScreen = null, lensAt = 0;
 const cam = part("camera", "Camera", "Films the channels at a high frame rate to capture how the clots change. Its flip-out screen shows them live.", [FX, AXIS, LENSZ], [5, 1, 12]);
 {
   const TURN = new THREE.Matrix4().set(0, 0, 1, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 1);
@@ -1308,7 +1308,7 @@ const tick = () => {
   finish.uniforms.time.value = time;
   focusAt += (camera.position.distanceTo(controls.target) - focusAt) * (calm ? 1 : .07); finish.uniforms.focus.value = focusAt;   // the focus follows the point being looked at, a moment behind
   if (photo) return tracePhoto();
-  if (quality > 0 && frame % 4 === 0 && !(EMBED && (Math.abs(story.to - story.u) > .002 || frame % 16))) drawLens();   // scroll mode: the camera's screen updates only when the scroll has settled
+  if (quality > 0 && now - lensAt >= 32) { lensAt = now; drawLens(); }   // the camera's flip-out screen: a live view, 30 times a second, while scrolling too
   drawLive();
 };
 renderer.setAnimationLoop(tick);

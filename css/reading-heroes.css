@@ -1,6 +1,6 @@
 /* Ten header designs for the Reading page. Only transforms and opacity animate; no blur or filters. */
-.rh { --menu-w: min(36vw, 470px); }
-.hero.page.rh { height: clamp(620px, 88svh, 940px); background: #0d0e0d; overflow: hidden; }
+.rh { --menu-w: min(calc(36vw / var(--z, 1)), 470px); }
+.hero.page.rh { height: clamp(620px, calc(88svh / var(--z, 1)), 940px); background: #0d0e0d; overflow: hidden; }
 .rh .menu { bottom: auto; }
 .rh .title { pointer-events: none; }
 .rh.t-top .title { bottom: auto; top: 84px; }
@@ -20,16 +20,16 @@
 
 /* 2. Fan */
 .rh-2 .fan { position: absolute; left: 50%; bottom: 24%; width: 0; height: 0; }
-.rh-2 .fc { position: absolute; left: 0; bottom: 0; width: min(15vw, 24vh); aspect-ratio: 2/3; margin-left: calc(min(15vw, 24vh) / -2); transform-origin: 50% 405%; transform: rotate(calc(var(--k) * 2.6deg)); transition: transform .35s cubic-bezier(.2,.7,.2,1); box-shadow: -8px 0 20px rgba(0,0,0,.5); }
+.rh-2 .fc { position: absolute; left: 0; bottom: 0; width: min(calc(15vw / var(--z, 1)), calc(24vh / var(--z, 1))); aspect-ratio: 2/3; margin-left: calc(min(calc(15vw / var(--z, 1)), calc(24vh / var(--z, 1))) / -2); transform-origin: 50% 405%; transform: rotate(calc(var(--k) * 2.6deg)); transition: transform .35s cubic-bezier(.2,.7,.2,1); box-shadow: -8px 0 20px rgba(0,0,0,.5); }
 .rh-2 .fc:hover, .rh-2 .fc:focus-visible { transform: rotate(calc(var(--k) * 2.6deg)) translateY(-16%) scale(1.06); z-index: 5; }
 
 /* 3. Scattered on a table */
 .rh-3 .table { position: absolute; inset: 0; background: #2b2119; }
-.rh-3 .sc { position: absolute; left: var(--x); top: var(--y); width: min(11vw, 18vh); aspect-ratio: 2/3; transform: rotate(var(--r)); transition: transform .3s cubic-bezier(.2,.7,.2,1); box-shadow: 0 14px 30px rgba(0,0,0,.55); touch-action: none; }
+.rh-3 .sc { position: absolute; left: var(--x); top: var(--y); width: min(calc(11vw / var(--z, 1)), calc(18vh / var(--z, 1))); aspect-ratio: 2/3; transform: rotate(var(--r)); transition: transform .3s cubic-bezier(.2,.7,.2,1); box-shadow: 0 14px 30px rgba(0,0,0,.55); touch-action: none; }
 .rh-3 .sc:hover, .rh-3 .sc:focus-visible { transform: rotate(0deg) scale(1.16); z-index: 50; }
 
 /* 4. Every title as type */
-.rh-4 .poster { position: absolute; left: calc(var(--menu-w) + 56px); right: var(--gutter); top: 96px; bottom: 150px; overflow: hidden; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: clamp(22px, 2.7vw, 48px); line-height: .98; color: #f2f3ee; }
+.rh-4 .poster { position: absolute; left: calc(var(--menu-w) + 56px); right: var(--gutter); top: 96px; bottom: 150px; overflow: hidden; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: clamp(22px, calc(2.7vw / var(--z, 1)), 48px); line-height: .98; color: #f2f3ee; }
 .rh-4 .tp { display: inline; opacity: .38; transition: opacity .2s; }
 .rh-4 .tp:hover, .rh-4 .tp:focus-visible { opacity: 1; }
 .rh-4 .poster i { font-style: normal; color: #9fb59c; opacity: .7; margin: 0 .25em; }
@@ -57,7 +57,7 @@
 .rh-6 .cf-nav.prev { left: calc(50% - 300px); } .rh-6 .cf-nav.next { right: calc(50% - 300px); }
 
 /* 7. Covers inside the letters */
-.rh-7 .word { position: absolute; left: 0; right: 0; bottom: -1.5vw; text-align: center; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: 27.5vw; line-height: .8; letter-spacing: -.01em; white-space: nowrap;
+.rh-7 .word { position: absolute; left: 0; right: 0; bottom: calc(-1.5vw / var(--z, 1)); text-align: center; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: calc(27.5vw / var(--z, 1)); line-height: .8; letter-spacing: -.01em; white-space: nowrap;
   background: url(../images/reading/_collage.jpg) center / cover; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 
 /* 8. One at a time */
@@ -68,7 +68,7 @@
 .rh-8 .sl-c { height: 100%; aspect-ratio: 2/3; flex: none; box-shadow: 0 40px 70px -24px rgba(0,0,0,.7); }
 .rh-8 .sl-t { color: #f2f3ee; }
 .rh-8 .sl-t small { display: block; font-size: var(--step-small); font-weight: 700; opacity: .85; margin-bottom: 10px; }
-.rh-8 .sl-t b { display: block; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: clamp(34px, 4.2vw, 72px); line-height: .92; }
+.rh-8 .sl-t b { display: block; font-weight: 900; font-variation-settings: "wdth" 62; text-transform: uppercase; font-size: clamp(34px, calc(4.2vw / var(--z, 1)), 72px); line-height: .92; }
 .rh-8 .sl-t span { display: block; margin-top: 12px; font-weight: 600; }
 .rh-8 .ticks { position: absolute; z-index: 4; left: calc(var(--menu-w) + 60px); bottom: 36px; display: flex; gap: 6px; }
 .rh-8 .ticks button { all: unset; cursor: pointer; width: 16px; height: 6px; background: rgba(255,255,255,.3); }
@@ -100,12 +100,12 @@
   .rh.open .shade { display: block; width: 100%; background: rgba(8,9,8,.88); z-index: 2; }
   .rh.t-top .title { top: 70px; }
   .rh-1 .sp span { font-size: 11px; }
-  .rh-2 .fc { width: 30vw; margin-left: -15vw; }
-  .rh-3 .sc { width: 22vw; }
+  .rh-2 .fc { width: calc(30vw / var(--z, 1)); margin-left: calc(-15vw / var(--z, 1)); }
+  .rh-3 .sc { width: calc(22vw / var(--z, 1)); }
   .rh-4 .poster, .rh-8 .sl-in, .rh-8 .ticks { left: var(--gutter); }
   .rh-4 .poster { top: 76px; }
   .rh-8 .sl-in { flex-direction: column; align-items: flex-start; gap: 16px; height: auto; top: 76px; }
-  .rh-8 .sl-c { height: 34vh; }
+  .rh-8 .sl-c { height: calc(34vh / var(--z, 1)); }
   .rh-8 .ticks button { width: 6px; }
   .rh-9 .tl { left: 0; top: 200px; }
   .rh-10 .lampgrid { grid-template-columns: repeat(5, 1fr); grid-template-rows: none; }
@@ -117,11 +117,11 @@
 }
 
 /* fixes after looking at the screenshots */
-.rh-4 .poster { font-size: clamp(20px, 2.35vw, 42px); bottom: 170px; }
+.rh-4 .poster { font-size: clamp(20px, calc(2.35vw / var(--z, 1)), 42px); bottom: 170px; }
 .rh-4 .tp { opacity: .6; }
-.rh-7 .word { bottom: 3.2vw; }
+.rh-7 .word { bottom: calc(3.2vw / var(--z, 1)); }
 .rh-9 .ev { width: 206px; }
 .rh-9 .ev-c { width: 144px; }
 .rh-9 .tl-nav { top: auto; bottom: 22px; }
-.rh-7 .word { font-size: min(25vw, 40svh); }
-.rh-7 .word { font-size: min(22.5vw, 35svh); bottom: 2.4vw; }
+.rh-7 .word { font-size: min(calc(25vw / var(--z, 1)), calc(40svh / var(--z, 1))); }
+.rh-7 .word { font-size: min(calc(22.5vw / var(--z, 1)), calc(35svh / var(--z, 1))); bottom: calc(2.4vw / var(--z, 1)); }
